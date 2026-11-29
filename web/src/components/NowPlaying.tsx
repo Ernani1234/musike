@@ -18,6 +18,7 @@ import { Artwork } from "./Artwork";
 import { FavoriteButton, ModeSwitch, Scrubber, Transport } from "./Controls";
 import { IconButton } from "./IconButton";
 import { LyricsButton, LyricsView, useLyricsNavigation } from "./Lyrics";
+import { SleepTimerButton } from "./SleepTimer";
 import { QueueList } from "./Queue";
 import { SLOT, VideoSlot } from "./Video";
 
@@ -283,6 +284,7 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
               </IconButton>
               <div className="mx-auto mt-0 h-1 w-10 rounded-full bg-fg-3/50" />
               <div className="-mr-2 flex items-center" onPointerDown={(e) => e.stopPropagation()}>
+                <SleepTimerButton size="md" />
                 <LyricsButton size="md" />
                 <IconButton
                   label={view === "queue" ? t.nowPlaying.backToPlayer : t.nowPlaying.showQueue}

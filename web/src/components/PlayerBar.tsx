@@ -7,6 +7,7 @@ import { Artwork } from "./Artwork";
 import { FavoriteButton, ModeSwitch, Scrubber, Transport, Volume } from "./Controls";
 import { IconButton } from "./IconButton";
 import { LyricsButton, useLyricsNavigation } from "./Lyrics";
+import { SleepTimerButton } from "./SleepTimer";
 
 /** Desktop and tablet player: a floating island under the content. */
 export function PlayerBar() {
@@ -55,6 +56,7 @@ export function PlayerBar() {
 
         <div className="flex items-center justify-end gap-1">
           <ModeSwitch className="max-2xl:hidden" />
+          <SleepTimerButton />
           <LyricsButton />
           <IconButton
             label={t.player.queue}

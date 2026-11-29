@@ -36,6 +36,7 @@ interface UiState {
   addToPlaylist: Track[] | null;
   shortcutsOpen: boolean;
   settingsOpen: boolean;
+  sleepOpen: boolean;
   /** Cinema view: the video maximized over everything. */
   theater: boolean;
   setTheme: (t: Theme) => void;
@@ -52,6 +53,7 @@ interface UiState {
   openAddToPlaylist: (tracks: Track[] | null) => void;
   setShortcutsOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
+  setSleepOpen: (open: boolean) => void;
   setTheater: (open: boolean) => void;
 }
 
@@ -76,6 +78,7 @@ export const useUi = create<UiState>((set, get) => ({
   addToPlaylist: null,
   shortcutsOpen: false,
   settingsOpen: false,
+  sleepOpen: false,
   theater: false,
 
   setTheme: (theme) => {
@@ -132,6 +135,7 @@ export const useUi = create<UiState>((set, get) => ({
   openAddToPlaylist: (addToPlaylist) => set({ addToPlaylist, menu: null }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  setSleepOpen: (sleepOpen) => set({ sleepOpen }),
   setTheater: (theater) => set({ theater }),
 }));
 
