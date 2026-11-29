@@ -200,6 +200,19 @@ export const en = {
     source: "Lyrics from",
   },
 
+  sleep: {
+    show: "Sleep timer",
+    title: "Sleep timer",
+    hint: "The timer counts down in real time; keep the app open.",
+    minutes: (n: number) => (n === 1 ? "1 minute" : `${n} minutes`),
+    endOfTrack: "End of track",
+    off: "Off",
+    remaining: (time: string) => `Pausing in ${time}`,
+    active: (time: string) => `Sleep timer: ${time}`,
+    atEnd: "Stops after this track",
+    ended: "Sleep timer: playback paused",
+  },
+
   queue: {
     emptyTitle: "The queue is empty",
     emptyBody: 'Play a song or use "Add to queue" in any track\'s menu.',

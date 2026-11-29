@@ -64,6 +64,7 @@ Musike started from the idea behind the old Discord music bots: a server that fe
 - Queue with play next, shuffle and repeat (queue or track)
 - **Autoplay radio:** when the queue ends, it keeps going with similar songs
 - Instant seeking (HTTP Range streaming) and the next track preloaded
+- **Sleep timer:** the moon button pauses playback after 15, 30, 45 or 60 minutes, or at the end of the track that is playing
 
 **Video**
 - Video mode in the side panel, full screen on phones, or in a floating mini player

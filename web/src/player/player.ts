@@ -14,6 +14,9 @@ export type Repeat = "off" | "all" | "one";
 export type StatusNote = "findingClip" | "preparingHd" | "loadingVideo" | "fetchingRadio" | { error: string };
 export type Status = "idle" | "loading" | "playing" | "paused" | "error";
 type Kind = "audio" | "video";
+
+/** Pause when this runs out: after a number of minutes, or at the end of the track that is playing. */
+export type SleepTimer = { kind: "minutes"; minutes: number; endsAt: number } | { kind: "track" };
 type Quality = "sd" | "hd";
 
 interface PlayerState {
@@ -40,6 +43,8 @@ interface PlayerState {
   preferVideo: boolean;
   quality: Quality;
   autoRadio: boolean;
+  /** Deliberately not persisted: a timer set one night shouldn't silence the app the next day. */
+  sleepTimer: SleepTimer | null;
 
   playList: (tracks: Track[], start?: number) => void;
   playTrack: (track: Track) => void;
@@ -60,6 +65,8 @@ interface PlayerState {
   setPreferVideo: (on: boolean) => void;
   setQuality: (q: Quality) => void;
   setAutoRadio: (on: boolean) => void;
+  /** Minutes, "track" (stop at the end of the current track), or null to turn it off. */
+  setSleepTimer: (choice: number | "track" | null) => void;
 }
 
 // Media elements live outside React so playback survives any re-render or route change.
@@ -260,8 +267,22 @@ export const usePlayer = create<PlayerState>((set, get) => {
     warmUpcoming();
   }
 
+  /** Pauses where the sleep timer asks, says so once, and clears itself. */
+  function sleepOut(atTrackEnd = false) {
+    if (atTrackEnd) {
+      // The track is over: don't let the pause event be filtered out (media.ended) or the UI look mid-song.
+      set({ sleepTimer: null, status: "paused", position: 0, statusText: null });
+    } else {
+      activeMedia()?.pause();
+      set({ sleepTimer: null });
+    }
+    toast(getT().sleep.ended);
+  }
+
   function onEnded() {
     const s = get();
+    // "End of track" wins over queue, repeat and autoplay radio: the user asked to stop here.
+    if (s.sleepTimer?.kind === "track") return sleepOut(true);
     if (s.repeat === "one") {
       const media = activeMedia();
       if (media) {
@@ -372,6 +393,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
     load(s.index, { startAt: s.position, autoplay: wasPlaying });
   };
 
+  // The countdown runs on wall-clock time (timers are throttled in a hidden tab, the clock is not).
+  setInterval(() => {
+    const timer = get().sleepTimer;
+    if (timer?.kind === "minutes" && Date.now() >= timer.endsAt) sleepOut();
+  }, 1000);
+
   return {
     queue: saved.queue ?? [],
     original: saved.original ?? null,
@@ -392,6 +419,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     preferVideo: capabilities.video && (saved.preferVideo ?? false),
     quality: saved.quality ?? "sd",
     autoRadio: saved.autoRadio ?? true,
+    sleepTimer: null,
 
     playList: (tracks, start = 0) => {
       if (!tracks.length) return;
@@ -587,6 +615,13 @@ export const usePlayer = create<PlayerState>((set, get) => {
     },
 
     setAutoRadio: (autoRadio) => set({ autoRadio }),
+
+    setSleepTimer: (choice) => {
+      if (choice === null) return set({ sleepTimer: null });
+      if (choice === "track") return set({ sleepTimer: { kind: "track" } });
+      const minutes = Math.max(1, Math.min(600, Math.round(choice)));
+      set({ sleepTimer: { kind: "minutes", minutes, endsAt: Date.now() + minutes * 60_000 } });
+    },
   };
 });
 

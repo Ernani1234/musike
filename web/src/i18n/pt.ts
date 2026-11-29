@@ -194,6 +194,19 @@ export const pt: Messages = {
     source: "Letra de",
   },
 
+  sleep: {
+    show: "Timer de sono",
+    title: "Timer de sono",
+    hint: "O timer conta em tempo real; deixe o app aberto.",
+    minutes: (n: number) => (n === 1 ? "1 minuto" : `${n} minutos`),
+    endOfTrack: "Fim da faixa",
+    off: "Desligado",
+    remaining: (time: string) => `Pausa em ${time}`,
+    active: (time: string) => `Timer de sono: ${time}`,
+    atEnd: "Para ao fim desta faixa",
+    ended: "Timer de sono: reprodução pausada",
+  },
+
   queue: {
     emptyTitle: "A fila está vazia",
     emptyBody: 'Toque uma música ou use "Adicionar à fila" no menu de qualquer faixa.',
