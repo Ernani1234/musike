@@ -352,6 +352,9 @@ export const pt: Messages = {
 
   settings: {
     title: "Ajustes",
+    playback: "Reprodução",
+    normalize: "Volume igual entre faixas",
+    normalizeBody: "Abaixa as faixas que o YouTube mediu como mais altas que as outras, como o próprio YouTube faz",
     appearance: "Aparência",
     theme: "Tema",
     dark: "Escuro",

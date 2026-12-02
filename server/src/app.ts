@@ -14,6 +14,7 @@ import { keepChannel, presentJob, startJob, systemInfo, type Channel } from "./s
 import { refreshTools, type Tools } from "./tools.js";
 import { HttpError, VIDEO_ID } from "./types.js";
 import { downloadHd, pruneCache, resolveStreams } from "./ytdlp.js";
+import { loudnessOf } from "./directAudio.js";
 
 function videoId(params: unknown): string {
   const id = (params as { id?: string }).id ?? "";
@@ -159,6 +160,9 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
   });
 
   // Playback
+
+  /** How loud YouTube measured the track (dB over its reference), for volume normalization; null when unknown. */
+  app.get("/api/loudness/:id", async (req) => ({ loudnessDb: await loudnessOf(videoId(req.params)) }));
 
   /** Resolves stream URLs ahead of time so the next track starts instantly. */
   app.post("/api/prepare/:id", async (req) => {

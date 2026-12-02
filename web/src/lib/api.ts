@@ -69,6 +69,7 @@ export const api: MusikeApi = {
       })}`,
       { signal },
     ).then((r) => r.lyrics),
+  loudness: (id: string) => request<{ loudnessDb: number | null }>(`/api/loudness/${id}`).then((r) => r.loudnessDb),
   prepare: (id: string, signal?: AbortSignal) =>
     request<Prepared>(`/api/prepare/${id}`, {
       method: "POST",

@@ -98,6 +98,8 @@ export interface MusikeApi {
   videoFor(t: Track): Promise<Track | null>;
   /** The track's lyrics (timed when the source has them timed), or null when there are none. */
   lyrics(t: Track, signal?: AbortSignal): Promise<Lyrics | null>;
+  /** How loud YouTube measured the track (dB over its reference level), or null when it doesn't say. */
+  loudness(id: string): Promise<number | null>;
   prepare(id: string, signal?: AbortSignal): Promise<Prepared>;
 
   library(): Promise<Library>;

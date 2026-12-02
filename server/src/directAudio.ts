@@ -72,3 +72,34 @@ export async function directAudio(id: string, clients: string[], lang?: Lang): P
   }
   throw new Error(reason);
 }
+
+const loudnessMemo = new Map<string, Promise<number | null>>();
+const LOUDNESS_MEMO_MAX = 2000;
+
+/**
+ * How loud YouTube measured a track's audio, in dB above its reference level (positive: louder than it). YouTube's
+ * own player turns those tracks down so one song isn't much louder than the next; Musike does the same with it.
+ * Null when YouTube doesn't say. Remembered, since it never changes.
+ */
+export function loudnessOf(id: string, clients: string[] = DEFAULT_CLIENTS): Promise<number | null> {
+  const known = loudnessMemo.get(id);
+  if (known) return known;
+  const job = (async () => {
+    for (const client of clients) {
+      try {
+        const info: any = await withClient((yt) => yt.getBasicInfo(id, { client: client as never }));
+        const formats: any[] = info.streaming_data?.adaptive_formats ?? [];
+        const db = formats.find((f) => f.has_audio && !f.has_video && typeof f.loudness_db === "number")?.loudness_db;
+        if (typeof db === "number" && Number.isFinite(db)) return Math.round(db * 100) / 100;
+      } catch {
+        // try the next client
+      }
+    }
+    return null;
+  })();
+  if (loudnessMemo.size >= LOUDNESS_MEMO_MAX) loudnessMemo.delete(loudnessMemo.keys().next().value!);
+  loudnessMemo.set(id, job);
+  // A failure isn't remembered: the next track change asks again.
+  job.then((db) => db === null && loudnessMemo.delete(id)).catch(() => loudnessMemo.delete(id));
+  return job;
+}

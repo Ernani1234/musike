@@ -358,6 +358,9 @@ export const en = {
 
   settings: {
     title: "Settings",
+    playback: "Playback",
+    normalize: "Even out the volume",
+    normalizeBody: "Turns down tracks YouTube measured as louder than the rest, as YouTube does",
     appearance: "Appearance",
     theme: "Theme",
     dark: "Dark",

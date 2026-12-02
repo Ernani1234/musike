@@ -43,6 +43,8 @@ interface PlayerState {
   preferVideo: boolean;
   quality: Quality;
   autoRadio: boolean;
+  /** Turn tracks YouTube measured as loud down to the level of the rest, as YouTube does. */
+  normalize: boolean;
   /** Deliberately not persisted: a timer set one night shouldn't silence the app the next day. */
   sleepTimer: SleepTimer | null;
 
@@ -65,6 +67,7 @@ interface PlayerState {
   setPreferVideo: (on: boolean) => void;
   setQuality: (q: Quality) => void;
   setAutoRadio: (on: boolean) => void;
+  setNormalize: (on: boolean) => void;
   /** Minutes, "track" (stop at the end of the current track), or null to turn it off. */
   setSleepTimer: (choice: number | "track" | null) => void;
 }
@@ -86,6 +89,37 @@ let pendingSeek = 0;
 let token = 0;
 let recordedToken = -1;
 
+/** Volume normalization: the playing track's volume factor (1 = as it comes), and each factor looked up so far. */
+let gain = 1;
+const gains = new Map<string, number>();
+/** Never quieter than this, whatever YouTube says. */
+const GAIN_FLOOR = 0.3;
+
+/**
+ * YouTube's loudness for a track (dB above its reference) as a volume factor. Like YouTube's own player, it only
+ * turns loud tracks down: a media element can't play louder than its volume 1.
+ */
+const gainFromDb = (db: number | null) => (db !== null && db > 0 ? Math.max(GAIN_FLOOR, 10 ** (-db / 20)) : 1);
+
+function loadGain(id: string): Promise<number> {
+  const known = gains.get(id);
+  if (known !== undefined) return Promise.resolve(known);
+  return api.loudness(id).then(
+    (db) => {
+      const g = gainFromDb(db);
+      gains.set(id, g);
+      return g;
+    },
+    () => 1, // unknown this time: played as it comes, asked again next time
+  );
+}
+
+/** The volume the media elements get: the person's choice, times the track's factor when normalizing. */
+function applyVolume() {
+  const s = usePlayer.getState();
+  audio.volume = videoEl.volume = s.normalize ? s.volume * gain : s.volume;
+}
+
 const STORAGE_KEY = "musike:player";
 
 interface Saved {
@@ -100,6 +134,7 @@ interface Saved {
   preferVideo: boolean;
   quality: Quality;
   autoRadio: boolean;
+  normalize: boolean;
 }
 
 function readSaved(): Partial<Saved> {
@@ -207,8 +242,20 @@ export const usePlayer = create<PlayerState>((set, get) => {
       duration: track.duration,
       buffered: 0,
     });
-    media.volume = s.volume;
+    // A loud track is turned down from its first second when its factor is known (looked up with the
+    // previous track); otherwise as soon as it arrives.
+    const mediaId = mediaIdFor(track, kind);
+    const loadToken = token;
+    gain = gains.get(mediaId) ?? 1;
+    applyVolume();
     media.muted = s.muted;
+    if (!gains.has(mediaId)) {
+      void loadGain(mediaId).then((g) => {
+        if (loadToken !== token) return;
+        gain = g;
+        applyVolume();
+      });
+    }
     const start = (src: string) => {
       media.src = src;
       if (autoplay) play(media);
@@ -256,6 +303,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     if (!upcoming) return;
     if (s.preferVideo) void lookupClip(upcoming).then((id) => api.prepare(id ?? upcoming.id).catch(() => {}));
     else api.prepare(upcoming.id).catch(() => {});
+    void loadGain(upcoming.id);
   }
 
   function onStarted() {
@@ -419,6 +467,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     preferVideo: capabilities.video && (saved.preferVideo ?? false),
     quality: saved.quality ?? "sd",
     autoRadio: saved.autoRadio ?? true,
+    normalize: saved.normalize ?? true,
     sleepTimer: null,
 
     playList: (tracks, start = 0) => {
@@ -570,10 +619,10 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
     setVolume: (v) => {
       const volume = Math.max(0, Math.min(1, v));
-      audio.volume = videoEl.volume = volume;
       const muted = volume === 0 ? true : false;
       audio.muted = videoEl.muted = muted;
       set({ volume, muted });
+      applyVolume();
     },
 
     toggleMute: () => {
@@ -616,6 +665,11 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
     setAutoRadio: (autoRadio) => set({ autoRadio }),
 
+    setNormalize: (normalize) => {
+      set({ normalize });
+      applyVolume();
+    },
+
     setSleepTimer: (choice) => {
       if (choice === null) return set({ sleepTimer: null });
       if (choice === "track") return set({ sleepTimer: { kind: "track" } });
@@ -625,7 +679,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
   };
 });
 
-audio.volume = videoEl.volume = usePlayer.getState().volume;
+applyVolume();
 audio.muted = videoEl.muted = usePlayer.getState().muted;
 
 export const selectCurrent = (s: PlayerState): Track | null => s.queue[s.index] ?? null;
@@ -648,6 +702,7 @@ function persist() {
     preferVideo: s.preferVideo,
     quality: s.quality,
     autoRadio: s.autoRadio,
+    normalize: s.normalize,
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
