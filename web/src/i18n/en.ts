@@ -1,7 +1,20 @@
 /**
  * English: Musike's own language and the source of truth for every other one.
  * Other languages are typed as `Messages`, so a missing or extra key fails the build.
+ *
+ * Each language is one file in this folder, found on its own (see index.ts): it exports `language` (its code and
+ * name) and its messages as the default export. To add one, copy pt.ts, translate it, and that's all.
  */
+
+/** A language's code and name, exported by every language file. */
+export interface Language {
+  /** BCP 47 code ("en", "pt-BR", "it"): saved in Settings, and sent to the server and to YouTube. */
+  id: string;
+  /** The language's name in itself, as language pickers show it ("Português (Brasil)"). */
+  name: string;
+}
+
+export const language: Language = { id: "en", name: "English" };
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -541,3 +554,5 @@ export const en = {
 };
 
 export type Messages = typeof en;
+
+export default en;

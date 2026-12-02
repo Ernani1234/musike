@@ -1,21 +1,28 @@
 import { create } from "zustand";
 import { desktop } from "../lib/desktop";
-import { en, type Messages } from "./en";
-import { pt } from "./pt";
+import { en, type Language, type Messages } from "./en";
 
-export type { Messages };
-export type Lang = "en" | "pt-BR";
+export type { Language, Messages };
+/** A language's code (see `Language.id`). */
+export type Lang = string;
 
-/** Each language named in itself, as language pickers do. */
-export const LANGUAGES: { id: Lang; name: string }[] = [
-  { id: "en", name: "English" },
-  { id: "pt-BR", name: "Português (Brasil)" },
-];
+/**
+ * Every language file in this folder (en.ts, pt.ts, …), found at build time: adding a language is adding its file.
+ * Each exports `language` and its messages as the default export, typed `Messages`.
+ */
+const files = import.meta.glob<{ language?: Language; default?: Messages }>(["./*.ts", "!./index.ts"], { eager: true });
+const loaded = Object.values(files).filter((f): f is { language: Language; default: Messages } => !!f.language && !!f.default);
 
-const MESSAGES: Record<Lang, Messages> = { en, "pt-BR": pt };
+/** Each language named in itself, as language pickers do: English first, then by name. */
+export const LANGUAGES: Language[] = loaded
+  .map((f) => f.language)
+  .sort((a, b) => (a.id === "en" ? -1 : b.id === "en" ? 1 : a.name.localeCompare(b.name)));
+
+const MESSAGES: Record<Lang, Messages> = Object.fromEntries(loaded.map((f) => [f.language.id, f.default]));
+MESSAGES.en ??= en;
 const KEY = "musike:lang";
 
-export const isLang = (v: unknown): v is Lang => v === "en" || v === "pt-BR";
+export const isLang = (v: unknown): v is Lang => typeof v === "string" && Object.hasOwn(MESSAGES, v);
 
 /** Musike speaks English until the user picks another language in Settings. */
 function readLang(): Lang {

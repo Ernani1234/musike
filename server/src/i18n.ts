@@ -1,9 +1,14 @@
 /**
- * Messages the server sends to people (errors, update progress), in every language the app speaks.
- * They are kept as keys and translated when sent, so each device gets its own language.
+ * Messages the server sends to people (errors, update progress). They are kept as keys and translated when sent,
+ * so each device gets its own language.
+ *
+ * The app speaks any language that has a file in web/src/i18n. Translating these server messages too is optional:
+ * a language missing here (or a message missing in it) gets the English text. To add one, put its table in
+ * CATALOG below, typed `Partial<Record<MsgKey, string>>`.
  */
 
-export type Lang = "en" | "pt-BR";
+/** A language's code, as the app sends it ("en", "pt-BR", "it"). */
+export type Lang = string;
 type Params = Record<string, string | number>;
 
 const en = {
@@ -116,7 +121,7 @@ const pt: Record<MsgKey, string> = {
   ffmpegPackage: "Pacote do FFmpeg inesperado.",
 };
 
-const CATALOG: Record<Lang, Record<MsgKey, string>> = { en, "pt-BR": pt };
+const CATALOG: Record<Lang, Partial<Record<MsgKey, string>>> = { en, "pt-BR": pt };
 
 /** A message translated when it is sent: a key plus the values for its {placeholders}. */
 export interface Msg {
@@ -131,10 +136,13 @@ export const msg = (key: MsgKey, params?: Params): Msg => ({ key, params });
 
 export function tr(lang: Lang, text: Text): string {
   if (typeof text === "string") return text;
-  return CATALOG[lang][text.key].replace(/\{(\w+)\}/g, (all, name: string) => String(text.params?.[name] ?? all));
+  // The language itself ("pt-BR"), then its base language ("pt"), then English.
+  const table = CATALOG[lang] ?? CATALOG[lang.split("-")[0]!];
+  return (table?.[text.key] ?? en[text.key]).replace(/\{(\w+)\}/g, (all, name: string) => String(text.params?.[name] ?? all));
 }
 
-export const isLang = (v: unknown): v is Lang => v === "en" || v === "pt-BR";
+/** A well-formed language code. Whether the server has its messages doesn't matter: see `tr`. */
+export const isLang = (v: unknown): v is Lang => typeof v === "string" && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(v);
 
 /** The language a request asked for. The app always says; anything else (media elements, curl) gets English. */
 export function langOf(req: { headers: Record<string, string | string[] | undefined> }): Lang {
@@ -143,4 +151,4 @@ export function langOf(req: { headers: Record<string, string | string[] | undefi
 }
 
 /** The code YouTube Music uses for its own words (genre names, artist bios). */
-export const youtubeLang = (lang: Lang) => (lang === "pt-BR" ? "pt" : "en");
+export const youtubeLang = (lang: Lang) => lang.split("-")[0]!;

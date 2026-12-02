@@ -1,4 +1,6 @@
-import type { Messages } from "./en";
+import type { Language, Messages } from "./en";
+
+export const language: Language = { id: "pt-BR", name: "Português (Brasil)" };
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -533,3 +535,5 @@ export const pt: Messages = {
     ytdlpUpdate: (version) => `Nova versão do yt-dlp disponível (${version})`,
   },
 };
+
+export default pt;

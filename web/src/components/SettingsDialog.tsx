@@ -157,12 +157,28 @@ export function SettingsDialog() {
           <h3 className="flex items-center gap-1.5 text-xs font-medium text-fg-3">
             <TranslateIcon size={14} /> {t.settings.language}
           </h3>
-          <Segmented
-            label={t.settings.language}
-            value={lang}
-            onChange={setLang}
-            options={LANGUAGES.map(({ id, name }): [Lang, ReactNode] => [id, <span lang={id}>{name}</span>])}
-          />
+          {/* Side by side while they fit; a list once more languages come. */}
+          {LANGUAGES.length <= 3 ? (
+            <Segmented
+              label={t.settings.language}
+              value={lang}
+              onChange={setLang}
+              options={LANGUAGES.map(({ id, name }): [Lang, ReactNode] => [id, <span lang={id}>{name}</span>])}
+            />
+          ) : (
+            <select
+              aria-label={t.settings.language}
+              value={lang}
+              onChange={(e) => setLang(e.target.value)}
+              className="h-11 rounded-full bg-surface-1 px-4 text-sm font-medium ring-1 ring-line"
+            >
+              {LANGUAGES.map(({ id, name }) => (
+                <option key={id} value={id} lang={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
         </section>
 
         <PlaybackSection />
