@@ -1,6 +1,7 @@
 import {
   BooksIcon,
   ClockCounterClockwiseIcon,
+  CoffeeIcon,
   GearSixIcon,
   HeartIcon,
   HouseIcon,
@@ -10,6 +11,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router";
 import { useT } from "../i18n";
+import { DONATE_URL } from "../lib/donate";
 import { cn } from "../lib/format";
 import { paths } from "../lib/routes";
 import { useAppearance } from "../stores/appearance";
@@ -52,6 +54,24 @@ function SettingsButton() {
         </>
       )}
     </button>
+  );
+}
+
+/** Opens the maintainer's donation page (in the system browser on the desktop app). */
+function DonateLink() {
+  const t = useT();
+  return (
+    <a
+      href={DONATE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={t.nav.donateHint}
+      aria-label={t.nav.donate}
+      className="flex h-10 w-full items-center justify-center gap-2 rounded-full px-3 text-sm text-fg-2 transition-colors hover:bg-surface-3 hover:text-accent-text wide:justify-start"
+    >
+      <CoffeeIcon size={19} />
+      <span className="hidden flex-1 text-left wide:inline">{t.nav.donate}</span>
+    </a>
   );
 }
 
@@ -168,7 +188,8 @@ export function Rail() {
           ))}
         </div>
 
-        <div className="flex border-t border-line p-2">
+        <div className="flex flex-col gap-0.5 border-t border-line p-2">
+          <DonateLink />
           <SettingsButton />
         </div>
       </div>

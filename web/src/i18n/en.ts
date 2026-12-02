@@ -59,6 +59,8 @@ export const en = {
     favorites: "Favorites",
     recentlyPlayed: "Recently played",
     history: "History",
+    donate: "Support the project",
+    donateHint: "Make a donation to keep Musike going (opens Buy Me a Coffee)",
   },
 
   home: {

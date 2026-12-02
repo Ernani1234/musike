@@ -54,6 +54,8 @@ export const pt: Messages = {
     favorites: "Favoritas",
     recentlyPlayed: "Tocadas recentemente",
     history: "Histórico",
+    donate: "Apoie o projeto",
+    donateHint: "Faça uma doação para o Musike continuar (abre o Buy Me a Coffee)",
   },
 
   home: {

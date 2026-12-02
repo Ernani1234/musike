@@ -18,7 +18,7 @@ Runs as a **Windows**, **macOS** and **Linux** app, as an **Android**, **Android
 
 <img src="docs/screenshots/home.jpg" alt="Musike playing Radiohead, with playlists, recently played and the Now Playing panel" width="900" />
 
-**[Download for Windows, macOS, Linux, Android and iPhone](https://github.com/Ernani1234/musike/releases/latest)** · [Run with Docker](#option-6-docker) · [Run from source](#option-7-node-server--browser)
+**[Download for Windows, macOS, Linux, Android and iPhone](https://github.com/Ernani1234/musike/releases/latest)** · [Run with Docker](#option-6-docker) · [Run from source](#option-7-node-server--browser) · [Support the project](#support-the-project)
 
 </div>
 
@@ -38,6 +38,7 @@ Runs as a **Windows**, **macOS** and **Linux** app, as an **Android**, **Android
 - [Project structure](#project-structure)
 - [Troubleshooting](#troubleshooting)
 - [Roadmap](#roadmap)
+- [Support the project](#support-the-project)
 - [Legal notice](#legal-notice)
 - [License](#license)
 
@@ -475,6 +476,14 @@ iOS limits background playback for PWAs; Audio mode works better than Video.
 - [ ] Automatic updates for the desktop app
 
 Ideas and bug reports are welcome in [Issues](https://github.com/Ernani1234/musike/issues).
+
+## Support the project
+
+Musike is free and open source, built and maintained in my spare time. If it's useful to you and you'd like to help me keep working on it, you can make a donation:
+
+<a href="https://buymeacoffee.com/powerede"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-support%20Musike-c3ec52?style=flat-square&labelColor=121318&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee" /></a>
+
+Donations support the development of the software only: they don't buy access to any content, and Musike stays the same for everyone. The app has the same link in the sidebar (**Support the project**).
 
 ## Legal notice
 
