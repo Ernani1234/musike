@@ -44,10 +44,13 @@ export function PlaybackSection() {
   const t = useT();
   const normalize = usePlayer((s) => s.normalize);
   const setNormalize = usePlayer((s) => s.setNormalize);
+  const skipNonMusic = usePlayer((s) => s.skipNonMusic);
+  const setSkipNonMusic = usePlayer((s) => s.setSkipNonMusic);
   return (
     <section className="flex flex-col gap-2">
       <h3 className="text-xs font-medium text-fg-3">{t.settings.playback}</h3>
       <SwitchRow label={t.settings.normalize} body={t.settings.normalizeBody} checked={normalize} onChange={setNormalize} />
+      <SwitchRow label={t.settings.skipNonMusic} body={t.settings.skipNonMusicBody} checked={skipNonMusic} onChange={setSkipNonMusic} />
     </section>
   );
 }

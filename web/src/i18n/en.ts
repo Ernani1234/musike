@@ -130,6 +130,7 @@ export const en = {
   },
 
   player: {
+    skippedNonMusic: "Skipped a part with no music",
     repeatOff: "Repeat: off",
     repeatAll: "Repeat: queue",
     repeatOne: "Repeat: track",
@@ -361,6 +362,8 @@ export const en = {
     playback: "Playback",
     normalize: "Even out the volume",
     normalizeBody: "Turns down tracks YouTube measured as louder than the rest, as YouTube does",
+    skipNonMusic: "Skip the parts with no music",
+    skipNonMusicBody: "Spoken intros and skits in music videos, as marked by the SponsorBlock community",
     appearance: "Appearance",
     theme: "Theme",
     dark: "Dark",

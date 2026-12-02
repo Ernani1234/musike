@@ -4,6 +4,7 @@ import { api, capabilities, explainStreamError, streamSource, systemMedia, type 
 import { createAudio } from "../lib/audio";
 import { desktop } from "../lib/desktop";
 import { shuffled } from "../lib/format";
+import { offTopicSegments, type Segment } from "../lib/sponsorblock";
 import type { Track } from "../lib/types";
 import { useLibrary } from "../stores/library";
 import { openSettings } from "../stores/system";
@@ -45,6 +46,8 @@ interface PlayerState {
   autoRadio: boolean;
   /** Turn tracks YouTube measured as loud down to the level of the rest, as YouTube does. */
   normalize: boolean;
+  /** Skip the parts of music videos that aren't the song (SponsorBlock's "non-music" segments). */
+  skipNonMusic: boolean;
   /** Deliberately not persisted: a timer set one night shouldn't silence the app the next day. */
   sleepTimer: SleepTimer | null;
 
@@ -68,6 +71,7 @@ interface PlayerState {
   setQuality: (q: Quality) => void;
   setAutoRadio: (on: boolean) => void;
   setNormalize: (on: boolean) => void;
+  setSkipNonMusic: (on: boolean) => void;
   /** Minutes, "track" (stop at the end of the current track), or null to turn it off. */
   setSleepTimer: (choice: number | "track" | null) => void;
 }
@@ -88,6 +92,13 @@ let loaded: { id: string; kind: Kind; quality: Quality } | null = null;
 let pendingSeek = 0;
 let token = 0;
 let recordedToken = -1;
+
+/**
+ * The playing video's non-music segments (SponsorBlock), and which of them were already skipped: each one is
+ * skipped once, so going back into one on purpose plays it.
+ */
+let segments: Segment[] = [];
+const skippedSegments = new Set<Segment>();
 
 /** Volume normalization: the playing track's volume factor (1 = as it comes), and each factor looked up so far. */
 let gain = 1;
@@ -135,6 +146,7 @@ interface Saved {
   quality: Quality;
   autoRadio: boolean;
   normalize: boolean;
+  skipNonMusic: boolean;
 }
 
 function readSaved(): Partial<Saved> {
@@ -254,6 +266,13 @@ export const usePlayer = create<PlayerState>((set, get) => {
         if (loadToken !== token) return;
         gain = g;
         applyVolume();
+      });
+    }
+    segments = [];
+    skippedSegments.clear();
+    if (s.skipNonMusic) {
+      void offTopicSegments(mediaId).then((list) => {
+        if (loadToken === token) segments = list;
       });
     }
     const start = (src: string) => {
@@ -381,6 +400,21 @@ export const usePlayer = create<PlayerState>((set, get) => {
     });
   }
 
+  /** Jumps over a non-music segment when playback enters one (see `segments`). */
+  function skipNonMusic(media: HTMLMediaElement) {
+    if (!segments.length || !get().skipNonMusic) return;
+    const at = media.currentTime;
+    const segment = segments.find((s) => at >= s.start && at < s.end - 0.5 && !skippedSegments.has(s));
+    if (!segment) return;
+    const first = skippedSegments.size === 0;
+    skippedSegments.add(segment);
+    // A segment that runs to the end (a long outro) ends the track.
+    const end = Number.isFinite(media.duration) ? Math.min(segment.end, media.duration) : segment.end;
+    media.currentTime = end;
+    set({ position: end });
+    if (first) toast(getT().player.skippedNonMusic);
+  }
+
   function wire(media: HTMLMediaElement) {
     const isActive = () => activeMedia() === media;
     media.addEventListener("loadedmetadata", () => {
@@ -415,6 +449,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     media.addEventListener("timeupdate", () => {
       if (!isActive() || pendingSeek > 0) return;
       if (Math.abs(media.currentTime - get().position) >= 0.2) set({ position: media.currentTime });
+      skipNonMusic(media);
       syncSystemMedia(); // throttled on the other side
     });
     media.addEventListener("progress", () => {
@@ -468,6 +503,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     quality: saved.quality ?? "sd",
     autoRadio: saved.autoRadio ?? true,
     normalize: saved.normalize ?? true,
+    skipNonMusic: saved.skipNonMusic ?? true,
     sleepTimer: null,
 
     playList: (tracks, start = 0) => {
@@ -670,6 +706,8 @@ export const usePlayer = create<PlayerState>((set, get) => {
       applyVolume();
     },
 
+    setSkipNonMusic: (skipNonMusic) => set({ skipNonMusic }),
+
     setSleepTimer: (choice) => {
       if (choice === null) return set({ sleepTimer: null });
       if (choice === "track") return set({ sleepTimer: { kind: "track" } });
@@ -703,6 +741,7 @@ function persist() {
     quality: s.quality,
     autoRadio: s.autoRadio,
     normalize: s.normalize,
+    skipNonMusic: s.skipNonMusic,
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));

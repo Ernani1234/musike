@@ -124,6 +124,7 @@ export const pt: Messages = {
   },
 
   player: {
+    skippedNonMusic: "Pulou um trecho sem música",
     repeatOff: "Repetir: desligado",
     repeatAll: "Repetir: fila",
     repeatOne: "Repetir: faixa",
@@ -355,6 +356,8 @@ export const pt: Messages = {
     playback: "Reprodução",
     normalize: "Volume igual entre faixas",
     normalizeBody: "Abaixa as faixas que o YouTube mediu como mais altas que as outras, como o próprio YouTube faz",
+    skipNonMusic: "Pular os trechos sem música",
+    skipNonMusicBody: "Introduções faladas e cenas sem música dos clipes, marcadas pela comunidade do SponsorBlock",
     appearance: "Aparência",
     theme: "Tema",
     dark: "Escuro",
