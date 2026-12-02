@@ -9,6 +9,7 @@ export const paths = {
   youtubePlaylist: (id: string) => `/search/youtube-playlist/${id}`,
   lyrics: "/lyrics",
   library: "/library",
+  recap: "/recap",
   favorites: "/favorites",
   history: "/history",
   playlist: (id: string) => `/playlist/${id}`,

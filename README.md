@@ -76,6 +76,7 @@ Musike started from the idea behind the old Discord music bots: a server that fe
 
 **Library**
 - Playlists, Favorites and recently played history
+- **Year in review:** minutes listened, your top songs and artists, your month, your time of day, your top day and longest streak, and your top 50 saved as a playlist in one click (Library > Your year in music; on Home in December and January). A song counts after 30 seconds of listening; the totals stay on your own server or phone, in `stats.json`
 - Select many tracks at once to play, favorite or add to a playlist
 - **Backup to a file** to move everything to another Musike: merge or replace, with a preview before importing
 - **Import from Spotify:** export your playlists with [Exportify](https://exportify.net) ("Export All"), pick the zip in **Settings > Import from Spotify**, and Musike finds every song on YouTube Music (title, artist and length must match). Each playlist comes over as a Musike playlist and "Liked Songs" become Favorites; songs it can't find are listed, and the import merges without deleting anything
@@ -175,7 +176,7 @@ On first launch, a screen shows the official tools being downloaded: **yt-dlp** 
 | Folder | Contents |
 |---|---|
 | `bin` | Musike's own yt-dlp, Deno and FFmpeg (updatable in Settings) |
-| `data` | `library.json` with playlists, favorites and history |
+| `data` | `library.json` with playlists, favorites and history; `stats.json` with the listening totals for the year in review |
 | `cache` | HD videos already downloaded |
 | `backups` | copies of the library made at each update |
 
@@ -363,7 +364,7 @@ Server environment variables (all optional):
 | `YTDLP_CHANNEL` | | `nightly` or `stable`: keeps yt-dlp on that channel and up to date (at start and once a day). Unset: only Settings changes it |
 | `YTDLP_EXTRA_ARGS` | | Extra flags, e.g. `--cookies-from-browser firefox` |
 | `MUSIKE_DIRECT_AUDIO` | | `first`: start audio straight from YouTube's API (about half a second, as on Android), with yt-dlp as the fallback. By default yt-dlp comes first |
-| `MUSIKE_DATA_DIR` | `server/data` (`/data` in Docker) | Where `library.json` lives |
+| `MUSIKE_DATA_DIR` | `server/data` (`/data` in Docker) | Where `library.json` and `stats.json` live |
 | `MUSIKE_CACHE_DIR` | `server/cache` (`/cache` in Docker) | Downloaded HD videos |
 | `MUSIKE_CACHE_MAX_MB` | `2048` | Video cache limit (least recently played go first) |
 | `MUSIKE_BIN_DIR` | | Private tools folder (the desktop app uses `%APPDATA%\Musike\bin`) |

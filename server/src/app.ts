@@ -10,6 +10,7 @@ import { findVideoFor, radio, search, suggestions } from "./search.js";
 import { proxyStream, serveFile } from "./stream.js";
 import { langOf, msg, tr } from "./i18n.js";
 import { lyricsFor } from "./lyrics.js";
+import { flushStats, recap, recordListen, sanitizeListen, useStatsStorage } from "./stats.js";
 import { keepChannel, presentJob, startJob, systemInfo, type Channel } from "./system.js";
 import { refreshTools, type Tools } from "./tools.js";
 import { HttpError, VIDEO_ID } from "./types.js";
@@ -44,6 +45,7 @@ export interface RunningServer {
 /** Builds the Musike HTTP server (API + web app) and starts listening. */
 export async function startServer(opts: StartOptions = {}): Promise<RunningServer> {
   library.useLibraryStorage(fileStorage());
+  useStatsStorage(fileStorage(undefined, "stats.json"));
   const found = await refreshTools();
   const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? "warn" } });
 
@@ -211,6 +213,19 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
 
   app.delete("/api/favorites/:id", async (req) => ({ favorites: await library.removeFavorite(videoId(req.params)) }));
 
+  /** A track heard for 30 seconds or more, for the year in review. */
+  app.post("/api/stats/listen", async (req) => {
+    await recordListen(sanitizeListen(req.body));
+    return { ok: true };
+  });
+
+  /** The year in review; `recap` is null when nothing was counted that year. */
+  app.get("/api/recap/:year", async (req) => {
+    const year = Number((req.params as { year: string }).year);
+    if (!Number.isInteger(year) || year < 2000 || year > 2200) throw new HttpError(400, msg("invalidListen"));
+    return { recap: await recap(year) };
+  });
+
   app.post("/api/history", async (req) => ({ history: await library.pushHistory(library.sanitizeTrack(req.body)) }));
 
   app.post("/api/playlists", async (req) => {
@@ -265,6 +280,7 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
     close: async () => {
       stopChannel();
       await app.close();
+      await flushStats();
     },
   };
 }

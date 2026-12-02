@@ -1,4 +1,4 @@
-import type { AlbumCard, AlbumPage, ArtistCard, ArtistPage, Genre, GenreArtist, GenrePage, Library, Playlist, Track } from "./types";
+import type { AlbumCard, AlbumPage, ArtistCard, ArtistPage, Genre, GenreArtist, GenrePage, Library, Listen, Playlist, Recap, Track } from "./types";
 
 /**
  * What the app needs from a backend. The web app and the desktop app talk to the Musike server over HTTP
@@ -106,6 +106,10 @@ export interface MusikeApi {
   addFavorite(t: Track): Promise<{ favorites: Track[] }>;
   addFavorites(tracks: Track[]): Promise<{ favorites: Track[] }>;
   removeFavorite(id: string): Promise<{ favorites: Track[] }>;
+  /** A track heard for 30 seconds or more (see server/src/stats.ts). */
+  recordListen(listen: Listen): Promise<void>;
+  /** The year in review, or null when nothing was counted that year. */
+  recap(year: number, signal?: AbortSignal): Promise<Recap | null>;
   pushHistory(t: Track): Promise<{ history: Track[] }>;
   createPlaylist(name: string, tracks?: Track[]): Promise<Playlist>;
   renamePlaylist(id: string, name: string): Promise<Playlist>;

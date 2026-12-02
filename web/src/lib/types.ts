@@ -80,6 +80,47 @@ export interface ArtistPage {
   singles: AlbumCard[];
 }
 
+/** A track heard for 30 seconds or more, with the local date and hour (see server/src/stats.ts). */
+export interface Listen {
+  track: Track;
+  seconds: number;
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+}
+
+export interface RecapTrack {
+  track: Track;
+  plays: number;
+  minutes: number;
+}
+
+export interface RecapArtist {
+  name: string;
+  artistId?: string;
+  art: string;
+  plays: number;
+  minutes: number;
+}
+
+/** The year in review (server/src/stats.ts). */
+export interface Recap {
+  year: number;
+  years: number[];
+  since: number;
+  plays: number;
+  minutes: number;
+  trackCount: number;
+  artistCount: number;
+  topTracks: RecapTrack[];
+  topArtists: RecapArtist[];
+  months: number[];
+  hours: number[];
+  topDay: { month: number; day: number; minutes: number } | null;
+  streak: number;
+}
+
 export interface AlbumPage {
   id: string;
   title: string;

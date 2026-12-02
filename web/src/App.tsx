@@ -30,6 +30,7 @@ import Collection from "./views/Collection";
 import Genre from "./views/Genre";
 import Home from "./views/Home";
 import Library from "./views/Library";
+import Recap from "./views/Recap";
 import Search from "./views/Search";
 
 const SHEET_HASH = `#${NOW_PLAYING_HASH}`;
@@ -133,6 +134,7 @@ export default function App() {
               <Route path="/search/youtube-playlist/:id" element={<Album source="youtube" />} />
               <Route path={paths.lyrics} element={<LyricsPage />} />
               <Route path={paths.library} element={<Library />} />
+              <Route path={paths.recap} element={<Recap />} />
               <Route path={paths.favorites} element={<Collection kind="favorites" />} />
               <Route path={paths.history} element={<Collection kind="history" />} />
               <Route path="/playlist/:id" element={<Collection kind="playlist" />} />

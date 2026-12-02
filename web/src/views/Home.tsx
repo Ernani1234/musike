@@ -1,16 +1,47 @@
-import { ClockCounterClockwiseIcon, HeartIcon, MagnifyingGlassIcon, PlayIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, ClockCounterClockwiseIcon, HeartIcon, MagnifyingGlassIcon, PlayIcon, SparkleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Artwork } from "../components/Artwork";
 import { LogoMark } from "../components/Brand";
 import { PageHeader, Section } from "../components/Page";
 import { TrackList, TrackListSkeleton } from "../components/TrackList";
+import { useRemote } from "../hooks/useRemote";
 import { useT } from "../i18n";
+import { api } from "../lib/api";
 import { paths } from "../lib/routes";
-import type { Track } from "../lib/types";
+import type { Recap, Track } from "../lib/types";
 import { usePlayer } from "../player/player";
 import { useAppearance } from "../stores/appearance";
 import { useLibrary } from "../stores/library";
+
+/**
+ * In December and January, the year in review (the one ending, or just ended) at the top of Home, once something
+ * was counted that year.
+ */
+function RecapBanner() {
+  const t = useT();
+  const now = new Date();
+  const month = now.getMonth();
+  const year = month === 0 ? now.getFullYear() - 1 : now.getFullYear();
+  const season = month === 11 || month === 0;
+  const recap = useRemote<Recap | null>(`recap:${year}`, (signal) => (season ? api.recap(year, signal) : Promise.resolve(null)));
+  if (!season || recap.status !== "ok" || !recap.data) return null;
+  return (
+    <Link
+      to={year === now.getFullYear() ? paths.recap : `${paths.recap}?year=${year}`}
+      className="group relative mx-4 mb-8 flex items-center gap-4 overflow-hidden rounded-[20px] bg-accent p-5 text-accent-ink md:mx-6 md:p-6"
+    >
+      <SparkleIcon aria-hidden="true" size={120} weight="fill" className="absolute -right-4 -bottom-8 opacity-15" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-bold tracking-tight md:text-xl">{t.recap.banner(year)}</span>
+        <span className="mt-0.5 block text-sm opacity-80">{t.recap.bannerBody}</span>
+      </span>
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-ink text-accent transition-transform group-hover:translate-x-0.5">
+        <ArrowRightIcon size={20} weight="bold" />
+      </span>
+    </Link>
+  );
+}
 
 function Shortcut({ to, label, tracks, cover }: { to: string; label: string; tracks: Track[]; cover: ReactNode }) {
   const playList = usePlayer((s) => s.playList);
@@ -66,6 +97,8 @@ export default function Home() {
       <div className="px-4 pt-2 pb-6 md:px-6 md:pt-8">
         <h1 className="text-[28px] leading-tight font-semibold tracking-tight md:text-4xl">{t.time.greeting(new Date().getHours())}</h1>
       </div>
+
+      <RecapBanner />
 
       {status === "loading" && <TrackListSkeleton rows={6} />}
 

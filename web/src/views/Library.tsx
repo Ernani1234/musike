@@ -1,4 +1,4 @@
-import { DatabaseIcon, PlusIcon } from "@phosphor-icons/react";
+import { DatabaseIcon, PlusIcon, SparkleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Cover, type CoverKind } from "../components/Cover";
@@ -64,6 +64,20 @@ export default function Library() {
       <ul className="grid grid-cols-1 gap-1 px-2 pt-2 md:grid-cols-3 md:gap-2 md:px-4 lg:grid-cols-4 2xl:grid-cols-6">
         <Entry to={paths.favorites} name={t.nav.favorites} kind="favorites" tracks={favorites} sub={t.common.tracks(favorites.length)} />
         <Entry to={paths.history} name={t.nav.recentlyPlayed} kind="history" tracks={history} sub={t.common.tracks(history.length)} />
+        <li>
+          <Link
+            to={paths.recap}
+            className="group flex items-center gap-3 rounded-[16px] p-2 transition-colors hover:bg-surface-2 md:flex-col md:items-stretch md:gap-3 md:p-3"
+          >
+            <span className="grid size-16 shrink-0 place-items-center rounded-[12px] bg-accent text-accent-ink md:aspect-square md:size-auto md:w-full md:rounded-[14px] md:shadow-[0_12px_32px_rgb(0_0_0/0.3)]">
+              <SparkleIcon size={30} weight="fill" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-medium">{t.recap.entry(new Date().getFullYear())}</span>
+              <span className="block truncate text-sm text-fg-2">{t.recap.entrySub}</span>
+            </span>
+          </Link>
+        </li>
         {playlists.map((p) => (
           <Entry
             key={p.id}

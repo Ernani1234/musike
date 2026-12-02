@@ -4,9 +4,9 @@ import path from "node:path";
 import { config } from "./config.js";
 import type { LibraryStorage } from "./library.js";
 
-/** The library as data/library.json, replaced atomically (write a temp file, then rename over). */
-export function fileStorage(dir = config.dataDir): LibraryStorage {
-  const file = path.join(dir, "library.json");
+/** The library as data/library.json (or another file there), replaced atomically (write a temp file, then rename over). */
+export function fileStorage(dir = config.dataDir, name = "library.json"): LibraryStorage {
+  const file = path.join(dir, name);
   return {
     read: async () => (existsSync(file) ? readFile(file, "utf8") : null),
     write: async (json) => {

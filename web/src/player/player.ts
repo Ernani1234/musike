@@ -103,6 +103,29 @@ let recordedToken = -1;
 let segments: Segment[] = [];
 const skippedSegments = new Set<Segment>();
 
+/**
+ * Year in review: the seconds of the playing track actually heard (seeks and stalls don't count). Reported when
+ * the track is left or ends, if it reaches 30 seconds. The song is what counts, also when its music video plays.
+ */
+let heard: { track: Track | null; seconds: number; last: number } = { track: null, seconds: 0, last: -1 };
+
+function reportListen() {
+  const { track, seconds } = heard;
+  heard = { track: null, seconds: 0, last: -1 };
+  if (!track || seconds < 30) return;
+  const now = new Date();
+  api
+    .recordListen({
+      track,
+      seconds: Math.round(seconds),
+      year: now.getFullYear(),
+      month: now.getMonth() + 1,
+      day: now.getDate(),
+      hour: now.getHours(),
+    })
+    .catch(() => {});
+}
+
 /** Volume normalization: the playing track's volume factor (1 = as it comes), and each factor looked up so far. */
 let gain = 1;
 const gains = new Map<string, number>();
@@ -274,6 +297,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
     }
     segments = [];
     skippedSegments.clear();
+    // Loading the same track again (quality change, a retry) keeps counting it as the same listen.
+    if (heard.track?.id !== track.id) {
+      reportListen();
+      heard.track = track;
+    }
+    heard.last = -1;
     if (s.skipNonMusic) {
       void offTopicSegments(mediaId).then((list) => {
         if (loadToken === token) segments = list;
@@ -352,6 +381,10 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
   function onEnded() {
     const s = get();
+    // Every time through counts, also when one track repeats.
+    const finished = heard.track;
+    reportListen();
+    heard.track = finished;
     // "End of track" wins over queue, repeat and autoplay radio: the user asked to stop here.
     if (s.sleepTimer?.kind === "track") return sleepOut(true);
     if (s.repeat === "one") {
@@ -453,6 +486,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
     media.addEventListener("timeupdate", () => {
       if (!isActive() || pendingSeek > 0) return;
       if (Math.abs(media.currentTime - get().position) >= 0.2) set({ position: media.currentTime });
+      if (get().status === "playing") {
+        const at = media.currentTime;
+        const step = at - heard.last;
+        if (heard.last >= 0 && step > 0 && step < 2) heard.seconds += step;
+        heard.last = at;
+      }
       skipNonMusic(media);
       syncSystemMedia(); // throttled on the other side
     });
@@ -762,6 +801,7 @@ function persist() {
 }
 setInterval(persist, 4000);
 addEventListener("pagehide", persist);
+addEventListener("pagehide", reportListen);
 document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && persist());
 
 // Media Session: lock-screen, headset and notification controls.
