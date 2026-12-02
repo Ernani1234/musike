@@ -278,9 +278,9 @@ ipcMain.on("musike:media", (event, media: MediaState) => {
 
 /**
  * The Musike application on Discord's developer portal (discord.com/developers/applications): its name is what
- * Discord shows ("Listening to Musike"). An Application ID is public. Empty: the feature stays off.
+ * Discord shows ("Listening to Musike"). An Application ID is public (it ships in the app).
  */
-const DISCORD_CLIENT_ID = process.env.MUSIKE_DISCORD_CLIENT_ID || "";
+const DISCORD_CLIENT_ID = process.env.MUSIKE_DISCORD_CLIENT_ID || "1577816510989078709";
 const discord = new DiscordPresence(DISCORD_CLIENT_ID);
 
 const isText = (v: unknown, max = 300): v is string => typeof v === "string" && v.length <= max;
