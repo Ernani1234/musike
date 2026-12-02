@@ -1,4 +1,5 @@
 import { useT } from "../i18n";
+import { desktop } from "../lib/desktop";
 import { cn } from "../lib/format";
 import { usePlayer } from "../player/player";
 
@@ -46,11 +47,14 @@ export function PlaybackSection() {
   const setNormalize = usePlayer((s) => s.setNormalize);
   const skipNonMusic = usePlayer((s) => s.skipNonMusic);
   const setSkipNonMusic = usePlayer((s) => s.setSkipNonMusic);
+  const discord = usePlayer((s) => s.discord);
+  const setDiscord = usePlayer((s) => s.setDiscord);
   return (
     <section className="flex flex-col gap-2">
       <h3 className="text-xs font-medium text-fg-3">{t.settings.playback}</h3>
       <SwitchRow label={t.settings.normalize} body={t.settings.normalizeBody} checked={normalize} onChange={setNormalize} />
       <SwitchRow label={t.settings.skipNonMusic} body={t.settings.skipNonMusicBody} checked={skipNonMusic} onChange={setSkipNonMusic} />
+      {desktop?.setPresence && <SwitchRow label={t.settings.discord} body={t.settings.discordBody} checked={discord} onChange={setDiscord} />}
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, shell } from "electron";
 import type { RunningServer } from "../../server/src/app.js";
 import { backupLibraryOnUpdate } from "./backup.js";
+import { DiscordPresence, type Presence } from "./discord.js";
 
 // No top-level await in this file: Electron only fires "ready" after the entry module finishes
 // evaluating, so awaiting it at the top level would hang forever.
@@ -272,6 +273,46 @@ ipcMain.on("musike:media", (event, media: MediaState) => {
   }
 });
 
+// ── Discord: "Listening to" on the person's profile ─────────────────────
+
+/**
+ * The Musike application on Discord's developer portal (discord.com/developers/applications): its name is what
+ * Discord shows ("Listening to Musike"). An Application ID is public. Empty: the feature stays off.
+ */
+const DISCORD_CLIENT_ID = process.env.MUSIKE_DISCORD_CLIENT_ID || "";
+const discord = new DiscordPresence(DISCORD_CLIENT_ID);
+
+const isText = (v: unknown, max = 300): v is string => typeof v === "string" && v.length <= max;
+const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
+
+/** The web app's report, checked: only what Discord shows, and only links to YouTube. */
+function readPresence(v: unknown): Presence | null {
+  if (!v || typeof v !== "object") return null;
+  const p = v as Record<string, unknown>;
+  if (!isText(p.title) || !p.title.trim() || !isText(p.artist) || !isText(p.buttonLabel, 60) || !isTime(p.startedAt)) return null;
+  if (!isText(p.url) || !/^https:\/\/(www\.|music\.)?youtube\.com\/watch\?v=[\w-]{11}$/.test(p.url)) return null;
+  return {
+    title: p.title,
+    artist: p.artist,
+    album: isText(p.album) ? p.album : undefined,
+    art: isText(p.art, 1000) && p.art.startsWith("https://") ? p.art : undefined,
+    startedAt: p.startedAt,
+    endsAt: isTime(p.endsAt) ? p.endsAt : undefined,
+    url: p.url,
+    buttonLabel: p.buttonLabel,
+  };
+}
+
+ipcMain.on("musike:presence", (event, presence: unknown) => {
+  if (event.sender !== mainWindow?.webContents) return;
+  discord.set(readPresence(presence));
+});
+
+ipcMain.on("musike:presence-enabled", (event, on: unknown) => {
+  if (event.sender !== mainWindow?.webContents) return;
+  discord.setEnabled(on === true);
+});
+
 app.on("second-instance", () => {
   if (!mainWindow) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
@@ -279,7 +320,10 @@ app.on("second-instance", () => {
 });
 
 app.on("window-all-closed", () => app.quit());
-app.on("before-quit", () => void server?.close());
+app.on("before-quit", () => {
+  discord.destroy();
+  void server?.close();
+});
 
 void app.whenReady().then(() => {
   // macOS needs an app menu: without the Edit menu, Cmd+C/V/A don't reach text fields, and Cmd+Q has no home.

@@ -88,6 +88,7 @@ Musike started from the idea behind the old Discord music bots: a server that fe
 
 **Desktop app (Windows, macOS and Linux)**
 - Native window with its own title bar, no browser
+- **Discord:** shows "Listening to" what plays on your Discord profile, with a "Listen on YouTube" button (Settings > Playback turns it off). It talks to the Discord app on the same computer; nothing else is involved
 - Windows installer with desktop and Start menu shortcuts; macOS app for Apple Silicon and Intel; Linux `.deb` and AppImage for x64 and arm64
 - Updating keeps your library (it's backed up automatically before each update)
 - Downloads and maintains the tools it needs (yt-dlp, Deno, FFmpeg)

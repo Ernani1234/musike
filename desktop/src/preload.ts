@@ -6,6 +6,9 @@ contextBridge.exposeInMainWorld("musikeDesktop", {
   setTheme: (theme: "dark" | "light") => ipcRenderer.send("musike:theme", theme),
   setLanguage: (lang: string) => ipcRenderer.send("musike:lang", lang),
   retry: () => ipcRenderer.send("musike:retry"),
+  // Discord's "Listening to": what plays (null clears it), and the Settings switch.
+  setPresence: (presence: unknown) => ipcRenderer.send("musike:presence", presence),
+  setPresenceEnabled: (on: boolean) => ipcRenderer.send("musike:presence-enabled", on),
   // Windows taskbar thumbnail controls
   updateMediaControls: (state: { hasTrack: boolean; playing: boolean; favorite: boolean; labels: { favorite: string; previous: string; play: string; next: string } }) =>
     ipcRenderer.send("musike:media", state),

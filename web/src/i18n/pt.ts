@@ -125,6 +125,7 @@ export const pt: Messages = {
 
   player: {
     skippedNonMusic: "Pulou um trecho sem música",
+    listenOnYoutube: "Ouvir no YouTube",
     repeatOff: "Repetir: desligado",
     repeatAll: "Repetir: fila",
     repeatOne: "Repetir: faixa",
@@ -358,6 +359,8 @@ export const pt: Messages = {
     normalizeBody: "Abaixa as faixas que o YouTube mediu como mais altas que as outras, como o próprio YouTube faz",
     skipNonMusic: "Pular os trechos sem música",
     skipNonMusicBody: "Introduções faladas e cenas sem música dos clipes, marcadas pela comunidade do SponsorBlock",
+    discord: "Mostrar no Discord",
+    discordBody: "\"Ouvindo\" no seu perfil do Discord, enquanto uma música toca e o Discord está aberto",
     appearance: "Aparência",
     theme: "Tema",
     dark: "Escuro",

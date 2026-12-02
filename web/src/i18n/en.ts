@@ -131,6 +131,7 @@ export const en = {
 
   player: {
     skippedNonMusic: "Skipped a part with no music",
+    listenOnYoutube: "Listen on YouTube",
     repeatOff: "Repeat: off",
     repeatAll: "Repeat: queue",
     repeatOne: "Repeat: track",
@@ -364,6 +365,8 @@ export const en = {
     normalizeBody: "Turns down tracks YouTube measured as louder than the rest, as YouTube does",
     skipNonMusic: "Skip the parts with no music",
     skipNonMusicBody: "Spoken intros and skits in music videos, as marked by the SponsorBlock community",
+    discord: "Show on Discord",
+    discordBody: "\"Listening to\" on your Discord profile, while a song plays and Discord is open",
     appearance: "Appearance",
     theme: "Theme",
     dark: "Dark",

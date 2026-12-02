@@ -8,6 +8,21 @@ interface DesktopBridge {
   setLanguage?: (lang: string) => void;
   updateMediaControls?: (state: { hasTrack: boolean; playing: boolean; favorite: boolean; labels: { favorite: string; previous: string; play: string; next: string } }) => void;
   onMediaAction?: (fn: (action: MediaAction) => void) => () => void;
+  /** Discord's "Listening to" (desktop 1.6 and later). */
+  setPresence?: (presence: DesktopPresence | null) => void;
+  setPresenceEnabled?: (on: boolean) => void;
+}
+
+/** What plays, for Discord. See desktop/src/discord.ts. */
+export interface DesktopPresence {
+  title: string;
+  artist: string;
+  album?: string;
+  art?: string;
+  startedAt: number;
+  endsAt?: number;
+  url: string;
+  buttonLabel: string;
 }
 
 export const desktop = (window as Window & { musikeDesktop?: DesktopBridge }).musikeDesktop;

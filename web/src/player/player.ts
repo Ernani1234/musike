@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { getT, useT } from "../i18n";
 import { api, capabilities, explainStreamError, streamSource, systemMedia, type ApiError, type ErrorCode } from "../lib/api";
 import { createAudio } from "../lib/audio";
-import { desktop } from "../lib/desktop";
+import { desktop, type DesktopPresence } from "../lib/desktop";
 import { shuffled } from "../lib/format";
 import { offTopicSegments, type Segment } from "../lib/sponsorblock";
 import type { Track } from "../lib/types";
@@ -48,6 +48,8 @@ interface PlayerState {
   normalize: boolean;
   /** Skip the parts of music videos that aren't the song (SponsorBlock's "non-music" segments). */
   skipNonMusic: boolean;
+  /** Desktop app: show what plays on the person's Discord profile ("Listening to"). */
+  discord: boolean;
   /** Deliberately not persisted: a timer set one night shouldn't silence the app the next day. */
   sleepTimer: SleepTimer | null;
 
@@ -72,6 +74,7 @@ interface PlayerState {
   setAutoRadio: (on: boolean) => void;
   setNormalize: (on: boolean) => void;
   setSkipNonMusic: (on: boolean) => void;
+  setDiscord: (on: boolean) => void;
   /** Minutes, "track" (stop at the end of the current track), or null to turn it off. */
   setSleepTimer: (choice: number | "track" | null) => void;
 }
@@ -147,6 +150,7 @@ interface Saved {
   autoRadio: boolean;
   normalize: boolean;
   skipNonMusic: boolean;
+  discord: boolean;
 }
 
 function readSaved(): Partial<Saved> {
@@ -504,6 +508,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     autoRadio: saved.autoRadio ?? true,
     normalize: saved.normalize ?? true,
     skipNonMusic: saved.skipNonMusic ?? true,
+    discord: saved.discord ?? true,
     sleepTimer: null,
 
     playList: (tracks, start = 0) => {
@@ -708,6 +713,11 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
     setSkipNonMusic: (skipNonMusic) => set({ skipNonMusic }),
 
+    setDiscord: (discord) => {
+      set({ discord });
+      desktop?.setPresenceEnabled?.(discord);
+    },
+
     setSleepTimer: (choice) => {
       if (choice === null) return set({ sleepTimer: null });
       if (choice === "track") return set({ sleepTimer: { kind: "track" } });
@@ -742,6 +752,7 @@ function persist() {
     autoRadio: s.autoRadio,
     normalize: s.normalize,
     skipNonMusic: s.skipNonMusic,
+    discord: s.discord,
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -831,6 +842,35 @@ if ("mediaSession" in navigator) {
   }
   const restored = selectCurrent(usePlayer.getState());
   if (restored) setMetadata(restored);
+}
+
+// Discord's "Listening to" in the desktop app: sent when the track, play/pause or the position (a seek) changes.
+if (desktop?.setPresence) {
+  const bridge = desktop;
+  bridge.setPresenceEnabled?.(usePlayer.getState().discord);
+  let last: { id: string; startedAt: number } | null = null;
+  usePlayer.subscribe((s) => {
+    const track = s.queue[s.index];
+    if (!s.discord || s.status !== "playing" || !track) {
+      if (last) bridge.setPresence?.(null);
+      last = null;
+      return;
+    }
+    const startedAt = Date.now() - s.position * 1000;
+    if (last && last.id === track.id && Math.abs(last.startedAt - startedAt) < 3000) return;
+    last = { id: track.id, startedAt };
+    const presence: DesktopPresence = {
+      title: track.title,
+      artist: track.artist,
+      album: track.album,
+      art: track.art || track.thumb,
+      startedAt,
+      endsAt: s.duration > 0 ? startedAt + s.duration * 1000 : undefined,
+      url: `https://www.youtube.com/watch?v=${track.id}`,
+      buttonLabel: getT().player.listenOnYoutube,
+    };
+    bridge.setPresence?.(presence);
+  });
 }
 
 if (desktop?.platform === "win32" && desktop.updateMediaControls) {
