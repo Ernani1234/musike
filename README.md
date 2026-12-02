@@ -38,6 +38,7 @@ Runs as a **Windows**, **macOS** and **Linux** app, as an **Android**, **Android
 - [Project structure](#project-structure)
 - [Troubleshooting](#troubleshooting)
 - [Roadmap](#roadmap)
+- [Contributing](#contributing)
 - [Support the project](#support-the-project)
 - [Legal notice](#legal-notice)
 - [License](#license)
@@ -426,7 +427,7 @@ musike/
 │     ├─ player/        playback engine (audio, video, queue, Media Session)
 │     ├─ components/    player, panels, cinema mode, Settings, backup
 │     ├─ views/         Home, Search, Library, playlists, genres, artists, albums
-│     ├─ i18n/          English (the source) and Portuguese
+│     ├─ i18n/          one file per language: English (the source), Portuguese...
 │     ├─ native/        Android: server code running in the app, streams, media controls
 │     ├─ tv/            Android TV: remote (D-pad) navigation and the 10-foot interface
 │     └─ stores/        state (zustand), appearance preferences
@@ -440,7 +441,7 @@ musike/
 
 **Design:** the identity (the equalizer M mark, the Volt color, Geist) and the layout rules are in [docs/design-system.md](docs/design-system.md). The UX study behind the layout is in [docs/ux-benchmark.md](docs/ux-benchmark.md).
 
-**Adding a language:** copy `web/src/i18n/pt.ts`, translate it (TypeScript fails the build if a key is missing), list it in `web/src/i18n/index.ts`, and add the server messages in `server/src/i18n.ts`.
+**Adding a language:** it's one file. Copy `web/src/i18n/pt.ts`, set the language's code and name, and translate it: the app finds it on its own, and TypeScript says if a text is missing. Step by step in [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language).
 
 ## Troubleshooting
 
@@ -486,6 +487,10 @@ iOS limits background playback for PWAs; Audio mode works better than Video.
 - [ ] Automatic updates for the desktop app
 
 Ideas and bug reports are welcome in [Issues](https://github.com/Ernani1234/musike/issues).
+
+## Contributing
+
+Pull requests are welcome: fixes, features and translations. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the project, what makes a pull request quick to accept, and how to add a language (one file). Every pull request is checked automatically (types and builds).
 
 ## Support the project
 

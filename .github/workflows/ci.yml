@@ -1,0 +1,43 @@
+# Checks every pull request (and every push to main): types in all packages, the web app build, and the server and
+# desktop bundles. Runs with read-only access and no secrets, so it's safe on pull requests from forks.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request cancels the older run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          # The bundles below don't need the Electron binary.
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Build the web app
+        run: pnpm build
+      - name: Build the web app for Android and iOS (server code inside)
+        run: pnpm --filter @musike/web exec vite build --mode native
+      - name: Bundle the server (Docker image)
+        run: pnpm --filter @musike/server bundle
+      - name: Bundle the desktop app
+        run: pnpm --filter musike-desktop bundle

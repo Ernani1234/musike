@@ -1,0 +1,27 @@
+name: Idea or feature request
+description: Something Musike could do, or do better.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [Roadmap](https://github.com/Ernani1234/musike#roadmap) and the [existing issues](https://github.com/Ernani1234/musike/issues) first: if it's already there, add a 👍 instead. You can write in English or Portuguese.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: What you're trying to do, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Your idea of how it would look or behave. Sketches and examples from other apps are welcome.
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to build it?
+      options:
+        - "No, just suggesting it"
+        - "Yes, I'd like to open a pull request"

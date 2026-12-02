@@ -1,0 +1,54 @@
+name: Bug report
+description: Something doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please search the [existing issues](https://github.com/Ernani1234/musike/issues) first: if it's already there, add a 👍 instead. You can write in English or Portuguese.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      multiple: true
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Android
+        - Android TV
+        - iPhone
+        - Docker
+        - Node server + browser
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release you installed (such as 1.5.1), or the commit if you built it yourself.
+      placeholder: "1.5.1"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. A screenshot helps.
+      placeholder: |
+        1. Search for "..."
+        2. Play the first result
+        3. It stops after 10 seconds
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Song or video
+      description: If it happens with a particular song or video, its YouTube link.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages
+      description: Any message the app shows, or the server's output if you run it yourself.
+      render: text

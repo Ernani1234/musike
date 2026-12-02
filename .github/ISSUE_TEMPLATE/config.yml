@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Add or improve a translation
+    url: https://github.com/Ernani1234/musike/blob/main/CONTRIBUTING.md#adding-a-language
+    about: A language is one file. The guide explains how, and you can open a pull request directly.
+  - name: Troubleshooting
+    url: https://github.com/Ernani1234/musike#troubleshooting
+    about: Answers to common problems (playback, yt-dlp, macOS and Android installs).
