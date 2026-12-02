@@ -13,7 +13,7 @@ running and what makes a pull request easy to accept.
 
 Open an [issue](https://github.com/Ernani1234/musike/issues/new/choose) and pick a template. For a bug, say which app
 you use (Windows, macOS, Linux, Android, iPhone, Docker or the browser), the version you installed (the release
-name, such as 1.5.1) and the steps that make it happen. A link to the song or video that fails helps a lot.
+name, such as 1.6.0) and the steps that make it happen. A link to the song or video that fails helps a lot.
 
 Search the existing issues first: if yours is already there, add a 👍 or a comment instead of opening a new one.
 

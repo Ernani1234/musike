@@ -26,8 +26,8 @@ body:
     id: version
     attributes:
       label: Version
-      description: The release you installed (such as 1.5.1), or the commit if you built it yourself.
-      placeholder: "1.5.1"
+      description: The release you installed (such as 1.6.0), or the commit if you built it yourself.
+      placeholder: "1.6.0"
     validations:
       required: true
   - type: textarea
