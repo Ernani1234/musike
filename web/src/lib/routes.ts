@@ -6,6 +6,7 @@ export const paths = {
   genre: (id: string) => `/search/genre/${encodeURIComponent(id)}`,
   artist: (id: string) => `/search/artist/${id}`,
   album: (id: string) => `/search/album/${id}`,
+  youtubePlaylist: (id: string) => `/search/youtube-playlist/${id}`,
   lyrics: "/lyrics",
   library: "/library",
   favorites: "/favorites",

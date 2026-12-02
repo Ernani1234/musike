@@ -11,6 +11,8 @@ import {
   genres,
   searchAlbums,
   searchArtists,
+  youtubePlaylist,
+  YT_PLAYLIST_ID,
 } from "../../../server/src/browse";
 import { msg, tr, type MsgKey } from "../../../server/src/i18n";
 import * as library from "../../../server/src/library";
@@ -81,6 +83,11 @@ export const api: MusikeApi = {
     call(async () => {
       if (!ALBUM_ID.test(id)) throw fail(400, "invalidAlbum");
       return albumPage(id, getLang());
+    }, signal),
+  youtubePlaylist: (id, signal) =>
+    call(async () => {
+      if (!YT_PLAYLIST_ID.test(id)) throw fail(400, "invalidYtPlaylist");
+      return youtubePlaylist(id, getLang());
     }, signal),
   searchAlbums: (q, signal) => call(() => searchAlbums(q.trim().slice(0, 200), getLang()), signal),
   searchArtists: (q, signal) => call(() => searchArtists(q.trim().slice(0, 200), getLang()), signal),

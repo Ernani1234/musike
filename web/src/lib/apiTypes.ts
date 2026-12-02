@@ -90,6 +90,8 @@ export interface MusikeApi {
   genreArtists(id: string, offset: number): Promise<{ artists: GenreArtist[]; hasMore: boolean }>;
   artist(id: string, signal?: AbortSignal): Promise<ArtistPage>;
   album(id: string, signal?: AbortSignal): Promise<AlbumPage>;
+  /** A public YouTube playlist (its link's `list=`), shaped like an album. */
+  youtubePlaylist(id: string, signal?: AbortSignal): Promise<AlbumPage>;
   searchAlbums(q: string, signal?: AbortSignal): Promise<AlbumCard[]>;
   searchArtists(q: string, signal?: AbortSignal): Promise<ArtistCard[]>;
   /** The music video matching a song, or null when YouTube has none. */

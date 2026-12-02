@@ -264,6 +264,8 @@ export const pt: Messages = {
     genres: "Gêneros",
     list: "Buscar lista",
     youtubeLink: "Link do YouTube",
+    ytPlaylistLink: "Playlist do YouTube",
+    ytPlaylistOpen: "Abra para tocar inteira ou salvar como playlist do Musike",
     linkError: "Não foi possível abrir esse link. Confira se o vídeo é público.",
     failed: "A busca falhou",
     nothingFound: "Nada encontrado",
@@ -338,6 +340,8 @@ export const pt: Messages = {
   album: {
     fallbackName: "Álbum",
     openFailed: "Não deu para abrir este álbum",
+    ytFallbackName: "Playlist do YouTube",
+    ytOpenFailed: "Não deu para abrir esta playlist",
     play: (title) => `Tocar ${title}`,
     shuffle: "Tocar em ordem aleatória",
     saveAsPlaylist: "Salvar como playlist",

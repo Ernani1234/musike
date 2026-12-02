@@ -1,5 +1,5 @@
 import type { Innertube } from "youtubei.js";
-import { isLang, msg, type Lang } from "./i18n.js";
+import { isLang, msg, tr, type Lang } from "./i18n.js";
 import { artistIdOf, sized, text, toTrack, withClient } from "./search.js";
 import type { Track } from "./types.js";
 import { ARTIST_ID, HttpError, VIDEO_ID } from "./types.js";
@@ -406,6 +406,58 @@ const albumPage = cached(60 * MINUTE, async (key): Promise<AlbumPage> => {
 });
 
 export const album = (id: string, lang: Lang) => albumPage(keyOf(lang, id));
+
+/**
+ * A public YouTube or YouTube Music playlist (the `list=` of its link). Mixes ("RD…") are made up on the fly for
+ * each viewer and can't be opened as a list; private ones ("LL", "WL") need a sign-in.
+ */
+export const YT_PLAYLIST_ID = /^(?!RD)[\w-]{12,64}$/;
+/** The server keeps up to this many tracks in a playlist (library.ts); reading further would be thrown away. */
+const YT_PLAYLIST_MAX = 5000;
+
+/** A YouTube playlist shown like an album, so it plays, shuffles and saves as a Musike playlist the same way. */
+const youtubePlaylistPage = cached(30 * MINUTE, async (key): Promise<AlbumPage> => {
+  const { lang, id } = parseKey(key);
+  const { header, items } = await withClient(async (yt) => {
+    let page: any = await yt.music.getPlaylist(id);
+    const header = page.header;
+    const items: any[] = [...(page.items ?? [])];
+    // A page holds about 100 tracks; the rest come in continuations.
+    while (page.has_continuation && items.length < YT_PLAYLIST_MAX) {
+      page = await page.getContinuation();
+      const more: any[] = [...(page.items ?? [])];
+      if (!more.length) break;
+      items.push(...more);
+    }
+    return { header, items };
+  }, lang).catch(() => {
+    throw new HttpError(502, msg("ytPlaylistUnavailable"));
+  });
+  // An editable playlist (the viewer's own) wraps the usual header in another one.
+  const head = header?.header ?? header;
+  const title = text(head?.title);
+  // Playlists without an owner on show come back as "N/A".
+  const owner = [text(head?.strapline_text_one), text(head?.author?.name)].find((o) => o && o !== "N/A") ?? "";
+  const cover = imagesOf(head);
+  const tracks = uniqueTracks(items.filter((i) => typeof i?.id === "string" && VIDEO_ID.test(i.id)).map((i) => toTrack(i, "song"))).slice(
+    0,
+    YT_PLAYLIST_MAX,
+  );
+  if (!title && !tracks.length) throw new HttpError(404, msg("ytPlaylistNotFound"));
+  return {
+    id,
+    title,
+    artist: owner,
+    artistId: null,
+    kind: tr(lang, msg("ytPlaylistKind")),
+    info: text(head?.second_subtitle) || text(head?.subtitle),
+    thumb: cover.thumb || tracks[0]?.thumb || "",
+    art: cover.art || tracks[0]?.art || "",
+    tracks,
+  };
+});
+
+export const youtubePlaylist = (id: string, lang: Lang) => youtubePlaylistPage(keyOf(lang, id));
 
 /**
  * The albums in a search response, from every shelf, each once. The album shelf isn't always the first section:

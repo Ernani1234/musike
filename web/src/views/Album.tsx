@@ -15,13 +15,18 @@ import type { AlbumPage } from "../lib/types";
 import { usePlayer } from "../player/player";
 import { useLibrary } from "../stores/library";
 
-/** An album, its tracks in their original order: play it whole, shuffle it, save it or pick from it. */
-export default function Album() {
+/**
+ * An album, its tracks in their original order: play it whole, shuffle it, save it or pick from it.
+ * A YouTube playlist opened from its link (`source="youtube"`) works the same way.
+ */
+export default function Album({ source = "album" }: { source?: "album" | "youtube" }) {
   const { id = "" } = useParams();
   const location = useLocation();
   const lang = useI18n((s) => s.lang);
   const t = useT();
-  const page = useRemote<AlbumPage>(`album:${lang}:${id}`, (signal) => api.album(id, signal));
+  const page = useRemote<AlbumPage>(`${source}:${lang}:${id}`, (signal) =>
+    source === "youtube" ? api.youtubePlaylist(id, signal) : api.album(id, signal),
+  );
   const playList = usePlayer((s) => s.playList);
   const toggle = usePlayer((s) => s.toggle);
   const queue = usePlayer((s) => s.queue);
@@ -32,7 +37,7 @@ export default function Album() {
 
   const album = page.status === "ok" ? page.data : null;
   const tracks = album?.tracks ?? [];
-  const title = album?.title || (location.state as { name?: string } | null)?.name || t.album.fallbackName;
+  const title = album?.title || (location.state as { name?: string } | null)?.name || (source === "youtube" ? t.album.ytFallbackName : t.album.fallbackName);
   // The queue holds exactly this album: the big button pauses and resumes instead of starting over.
   const isThisPlaying = tracks.length > 0 && queue.length === tracks.length && queue.every((q, i) => q.id === tracks[i]?.id);
   const playing = isThisPlaying && (status === "playing" || status === "loading");
@@ -40,7 +45,9 @@ export default function Album() {
   const save = async () => {
     if (!album) return;
     setSaving(true);
-    const p = await createPlaylist(album.artist ? `${album.title} · ${album.artist}` : album.title, tracks);
+    // A YouTube playlist keeps its own name; an album gets its artist too.
+    const name = album.artist && source === "album" ? `${album.title} · ${album.artist}` : album.title;
+    const p = await createPlaylist(name, tracks);
     setSaving(false);
     if (p) setSaved(p.id);
   };
@@ -115,7 +122,7 @@ export default function Album() {
       {page.status === "error" && (
         <EmptyState
           icon={<WarningCircleIcon size={28} />}
-          title={t.album.openFailed}
+          title={source === "youtube" ? t.album.ytOpenFailed : t.album.openFailed}
           body={page.message}
           action={
             <button

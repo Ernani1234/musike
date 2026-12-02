@@ -55,7 +55,7 @@ Musike started from the idea behind the old Discord music bots: a server that fe
 
 **Listen**
 - Search YouTube Music with **Songs**, **Videos** and **Albums** tabs, with suggestions as you type
-- Paste a **YouTube link** to play it right away
+- Paste a **YouTube link** to play it right away. A **playlist link** opens the whole playlist (up to 5,000 tracks) to play, shuffle or save as a Musike playlist
 - **Browse by genre:** the **Genres** button opens YouTube Music's genres (Rock, Pop, Hip-hop, Indie, Metal, Jazz…). See each genre's bands and artists (with "Load more") or all its songs in one list
 - **Artists:** greatest hits, plus every album and single
 - **Albums:** open any album and play it in its original order, shuffle it, or save it as a playlist in one click
@@ -376,6 +376,7 @@ Every route answers JSON. Errors look like `{ "error": "message", "code"?: "tool
 | `GET` | `/api/search?q=&type=song\|video` | Search YouTube Music |
 | `GET` | `/api/search/albums?q=` | Search albums |
 | `GET` | `/api/search/artists?q=` | Search artists |
+| `GET` | `/api/youtube-playlists/:id` | A public YouTube playlist (its link's `list=`), shaped like an album |
 | `GET` | `/api/suggest?q=` | Search suggestions |
 | `GET` | `/api/radio/:id` | Related tracks (radio) |
 | `GET` | `/api/genres` | YouTube Music genres |
@@ -476,7 +477,7 @@ iOS limits background playback for PWAs; Audio mode works better than Video.
 - [x] Android app (audio)
 - [x] iPhone app (audio, sideloaded)
 - [ ] Cloud sync for the library (today: [backup to a file](#moving-your-library-backup))
-- [ ] Import YouTube playlists from a link
+- [x] Import YouTube playlists from a link
 - [ ] Video mode on Android
 - [ ] Automatic updates for the desktop app
 

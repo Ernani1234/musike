@@ -270,6 +270,8 @@ export const en = {
     genres: "Genres",
     list: "Search a list",
     youtubeLink: "YouTube link",
+    ytPlaylistLink: "YouTube playlist",
+    ytPlaylistOpen: "Open it to play it whole or save it as a Musike playlist",
     linkError: "Couldn't open this link. Check that the video is public.",
     failed: "Search failed",
     nothingFound: "Nothing found",
@@ -344,6 +346,8 @@ export const en = {
   album: {
     fallbackName: "Album",
     openFailed: "Couldn't open this album",
+    ytFallbackName: "YouTube playlist",
+    ytOpenFailed: "Couldn't open this playlist",
     play: (title: string) => `Play ${title}`,
     shuffle: "Shuffle play",
     saveAsPlaylist: "Save as playlist",

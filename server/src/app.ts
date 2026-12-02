@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { createServer } from "node:net";
 import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
-import { ALBUM_ID, album, ARTIST_ID, artist, GENRE_ID, genre, genreArtists, genres, searchAlbums, searchArtists } from "./browse.js";
+import { ALBUM_ID, album, ARTIST_ID, artist, GENRE_ID, genre, genreArtists, genres, searchAlbums, searchArtists, youtubePlaylist, YT_PLAYLIST_ID } from "./browse.js";
 import { config } from "./config.js";
 import * as library from "./library.js";
 import { fileStorage } from "./libraryFile.js";
@@ -110,6 +110,13 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
     const { alid } = req.params as { alid: string };
     if (!ALBUM_ID.test(alid)) throw new HttpError(400, msg("invalidAlbum"));
     return album(alid, langOf(req));
+  });
+
+  /** A public YouTube playlist from its link's `list=`, shaped like an album. */
+  app.get("/api/youtube-playlists/:plid", async (req) => {
+    const { plid } = req.params as { plid: string };
+    if (!YT_PLAYLIST_ID.test(plid)) throw new HttpError(400, msg("invalidYtPlaylist"));
+    return youtubePlaylist(plid, langOf(req));
   });
 
   app.get("/api/search/albums", async (req) => {

@@ -6,6 +6,7 @@ import {
   ListBulletsIcon,
   MagnifyingGlassIcon,
   PlayIcon,
+  PlaylistIcon,
   WarningCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -56,6 +57,21 @@ function videoIdFromUrl(text: string): string | null {
   }
 }
 
+/**
+ * The playlist in a YouTube or YouTube Music link (`list=`). Mixes ("RD…") are left out: YouTube makes them up for
+ * each viewer and can't hand them over as a list, so a link with one plays its video instead.
+ */
+function playlistIdFromUrl(text: string): string | null {
+  try {
+    const url = new URL(text.trim());
+    if (!/(^|\.)youtube\.com$|^youtu\.be$/.test(url.hostname)) return null;
+    const list = url.searchParams.get("list");
+    return list && /^(?!RD)[\w-]{12,64}$/.test(list) ? list : null;
+  } catch {
+    return null;
+  }
+}
+
 type Kind = "song" | "video" | "album" | "artist";
 const KIND_PARAM: Record<Kind, string | null> = { song: null, video: "videos", album: "albums", artist: "artists" };
 const kindOf = (param: string | null): Kind =>
@@ -84,7 +100,10 @@ export default function Search() {
   const isMd = useMediaQuery(MD);
   const playTrack = usePlayer((s) => s.playTrack);
 
-  const linkId = videoIdFromUrl(text);
+  const videoId = videoIdFromUrl(text);
+  const listId = playlistIdFromUrl(text);
+  // A pasted link opens what it points to (a video, a playlist or both) instead of searching for its text.
+  const linkId = videoId ?? listId;
   // "a, b, c" probably means three songs; offer to search each one (titles can have commas, so only offer).
   const listTerms = linkId || !text.includes(",") ? [] : parseList(text);
 
@@ -165,11 +184,11 @@ export default function Search() {
   }, [text, linkId]);
 
   useEffect(() => {
-    if (!linkId) return setLinkTrack(null);
+    if (!videoId) return setLinkTrack(null);
     const ctrl = new AbortController();
     setLinkTrack("loading");
     api
-      .prepare(linkId, ctrl.signal)
+      .prepare(videoId, ctrl.signal)
       .then((r) =>
         setLinkTrack({
           id: r.id,
@@ -183,7 +202,7 @@ export default function Search() {
       )
       .catch((e: Error) => e.name !== "AbortError" && setLinkTrack("error"));
     return () => ctrl.abort();
-  }, [linkId]);
+  }, [videoId]);
 
   useEffect(() => {
     if (isMd && !q) input.current?.focus();
@@ -325,7 +344,26 @@ export default function Search() {
 
       <div className="mt-4 px-2 md:px-3">
         {linkId && (
-          <div className="px-2 md:px-3">
+          <div className="flex flex-col gap-3 px-2 md:px-3">
+            {listId && (
+              <Link
+                to={paths.youtubePlaylist(listId)}
+                className="flex w-full items-center gap-4 rounded-[16px] bg-surface-2 p-3 text-left ring-1 ring-line transition-colors hover:bg-surface-3"
+              >
+                <span className="grid aspect-video w-28 shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent-text md:w-36">
+                  <PlaylistIcon size={32} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-accent-text">
+                    <LinkIcon size={14} /> {t.search.ytPlaylistLink}
+                  </span>
+                  <span className="mt-1 line-clamp-2 font-medium">{t.search.ytPlaylistOpen}</span>
+                </span>
+                <span className="grid size-12 shrink-0 place-items-center rounded-full bg-surface-3">
+                  <ArrowRightIcon size={22} />
+                </span>
+              </Link>
+            )}
             {linkTrack === "loading" && <TrackListSkeleton rows={1} />}
             {linkTrack && linkTrack !== "loading" && linkTrack !== "error" && (
               <button
