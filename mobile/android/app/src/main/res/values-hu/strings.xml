@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="playback_channel">Lejátszás</string>
+    <string name="playback_play">Lejátszás</string>
+    <string name="playback_pause">Szünet</string>
+    <string name="playback_next">Következő</string>
+    <string name="playback_previous">Előző</string>
+</resources>

@@ -149,6 +149,16 @@
           retry: "Tentar de novo",
           names: { "yt-dlp": "yt-dlp (busca no YouTube)", deno: "Deno (desafios do YouTube)", ffmpeg: "FFmpeg (vídeo HD)" },
         },
+        hu: {
+          starting: "Indítás",
+          downloading: "Összetevők letöltése az első indításkor",
+          ready: "kész",
+          extracting: "kicsomagolás",
+          of: (got, total) => `${got} / ${total} MB`,
+          failed: "Nem sikerült elindítani: ",
+          retry: "Újra",
+          names: { "yt-dlp": "yt-dlp (YouTube-keresés)", deno: "Deno (YouTube-ellenőrzések)", ffmpeg: "FFmpeg (HD videó)" },
+        },
       };
       const lang = new URLSearchParams(location.search).get("lang");
       const t = TEXTS[lang] ?? TEXTS.en;
