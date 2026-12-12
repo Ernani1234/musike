@@ -9,4 +9,6 @@
     <string name="playback_pause">Pause</string>
     <string name="playback_next">Next</string>
     <string name="playback_previous">Previous</string>
+    <string name="playback_shuffle_on">Shuffle on</string>
+    <string name="playback_shuffle_off">Shuffle off</string>
 </resources>

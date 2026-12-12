@@ -63,6 +63,20 @@ function depFix(tool: "deno" | "ffmpeg", platform: string | undefined): string {
   return tool === "deno" ? "curl -fsSL https://deno.land/install.sh | sh" : "sudo apt install ffmpeg";
 }
 
+const CONTRIBUTORS = [
+  "Ernani Neto",
+  "Ernani",
+  "vaha",
+  "Vahid Etemovic",
+  "MIKL",
+  "Haaldor",
+  "fahrul.sanjaya",
+  "yourboiava",
+  "Beshoy",
+  "vistaero",
+  "kaiju466",
+];
+
 function Dependency({ name, role, path, fix }: { name: string; role: string; path: string | null; fix: string }) {
   const t = useT();
   return (
@@ -100,6 +114,22 @@ export function SettingsDialog() {
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const setLang = useI18n((s) => s.setLang);
+  const darkClicks = useRef(0);
+  const darkClicked = useRef(false);
+  const [aboutUnlocked, setAboutUnlocked] = useState(false);
+
+  const changeTheme = (v: typeof theme) => {
+    setTheme(v);
+    if (v !== "dark") return;
+    darkClicked.current = true;
+    darkClicks.current += 1;
+    if (darkClicks.current >= 6) setAboutUnlocked(true);
+  };
+
+  const trackClick = () => {
+    if (darkClicked.current) darkClicked.current = false;
+    else darkClicks.current = 0;
+  };
 
   useEffect(() => {
     if (open) void load();
@@ -146,14 +176,14 @@ export function SettingsDialog() {
   return (
     <Modal open={open} onClose={() => setOpen(false)} title={t.settings.title}>
       {/* Side padding keeps outset rings and the scrollbar from clipping the cards' edges. */}
-      <div className="scroll-area -mx-2 flex max-h-[70dvh] flex-col gap-5 overflow-y-auto px-2 pb-1">
+      <div onClick={trackClick} className="scroll-area -mx-2 flex max-h-[70dvh] flex-col gap-5 overflow-y-auto px-2 pb-1">
 
         <section className="flex flex-col gap-2">
           <h3 className="text-xs font-medium text-fg-3">{t.settings.appearance}</h3>
           <Segmented
             label={t.settings.theme}
             value={theme}
-            onChange={setTheme}
+            onChange={changeTheme}
             options={[
               ["dark", <><MoonIcon size={15} /> {t.settings.dark}</>],
               ["light", <><SunIcon size={15} /> {t.settings.light}</>],
@@ -162,13 +192,23 @@ export function SettingsDialog() {
           <AccentPicker />
         </section>
 
-        <section className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium text-fg-3">{t.settings.about}</h3>
-          <div className="flex items-center justify-between rounded-[16px] bg-surface-1 px-4 py-3 ring-1 ring-line">
-            <span className="text-sm font-medium">{t.settings.version}</span>
-            <span className="font-mono text-sm text-fg-2">{appVersion ?? t.settings.noVersion}</span>
-          </div>
-        </section>
+        {aboutUnlocked && (
+          <section className="flex flex-col gap-2">
+            <h3 className="text-xs font-medium text-fg-3">{t.settings.about}</h3>
+            <div className="flex items-center justify-between rounded-[16px] bg-surface-1 px-4 py-3 ring-1 ring-line">
+              <span className="text-sm font-medium">{t.settings.version}</span>
+              <span className="font-mono text-sm text-fg-2">{appVersion ?? t.settings.noVersion}</span>
+            </div>
+            <div className="flex flex-col gap-2 rounded-[16px] bg-surface-1 px-4 py-3 ring-1 ring-line">
+              <span className="text-sm font-medium">{t.settings.contributors}</span>
+              <ul className="flex flex-col gap-1 text-sm text-fg-2">
+                {CONTRIBUTORS.map((name) => (
+                  <li key={name}>{name}</li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
 
         <section className="flex flex-col gap-2">
           <h3 className="flex items-center gap-1.5 text-xs font-medium text-fg-3">

@@ -417,6 +417,7 @@ export const en = {
     appearance: "Appearance",
     about: "About",
     version: "Version",
+    contributors: "Contributors",
     theme: "Theme",
     dark: "Dark",
     light: "Light",

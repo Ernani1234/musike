@@ -77,9 +77,9 @@ export interface Lyrics {
  */
 export interface SystemMedia {
   setTrack(track: { title: string; artist: string; album: string; artwork: string }): void;
-  setState(state: { playing: boolean; position: number; duration: number }): void;
+  setState(state: { playing: boolean; position: number; duration: number; shuffle?: boolean }): void;
   onAction(
-    handler: (action: "play" | "pause" | "next" | "previous" | "seek" | "playTrack", position?: number, trackId?: string) => void,
+    handler: (action: "play" | "pause" | "next" | "previous" | "seek" | "playTrack" | "shuffle" | "shufflePlaylist", position?: number, trackId?: string) => void,
   ): void;
 }
 

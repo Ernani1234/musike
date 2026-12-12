@@ -827,8 +827,8 @@ function setMetadata(track: Track) {
  *  reporting a pause between tracks would let Android stop the app in the background. */
 function syncSystemMedia() {
   if (!systemMedia) return;
-  const { status, position, duration } = usePlayer.getState();
-  systemMedia.setState({ playing: status === "playing" || status === "loading", position, duration });
+  const { status, position, duration, shuffle } = usePlayer.getState();
+  systemMedia.setState({ playing: status === "playing" || status === "loading", position, duration, shuffle });
 }
 
 function syncPlaybackState() {
@@ -857,6 +857,11 @@ if (systemMedia) {
     else if (action === "pause" && p().status === "playing") p().toggle();
     else if (action === "next") p().next();
     else if (action === "previous") p().prev();
+    else if (action === "shuffle") p().toggleShuffle();
+    else if (action === "shufflePlaylist" && trackId) {
+      const playlist = useLibrary.getState().playlists.find((item) => item.id === trackId);
+      if (playlist?.tracks.length) p().playList(shuffled(playlist.tracks), 0);
+    }
     else if (action === "seek" && position != null) p().seek(position);
     else if (action === "playTrack" && trackId) {
       const library = useLibrary.getState();
@@ -866,6 +871,9 @@ if (systemMedia) {
       console.info("[MusikePlayback] playTrack action", { trackId, found: !!track, libraryLoaded: library.status });
       if (track) p().playTrack(track);
     }
+  });
+  usePlayer.subscribe((state, previous) => {
+    if (state.shuffle !== previous.shuffle) syncSystemMedia();
   });
 }
 

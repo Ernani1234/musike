@@ -400,6 +400,7 @@ export const pt: Messages = {
     appearance: "Aparência",
     about: "Sobre",
     version: "Versão",
+    contributors: "Colaboradores",
     theme: "Tema",
     dark: "Escuro",
     light: "Claro",

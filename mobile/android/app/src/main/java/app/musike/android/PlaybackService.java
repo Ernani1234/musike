@@ -61,6 +61,8 @@ public class PlaybackService extends android.service.media.MediaBrowserService {
     private static final String TRACK_PREFIX = "track:";
     private static final String LIBRARY_PREFS = "android_auto_library";
     private static final String LIBRARY_SNAPSHOT = "snapshot";
+    private static final String SHUFFLE_ACTION = "app.musike.android.SHUFFLE";
+    private static final String SHUFFLE_ALL_PREFIX = "shuffle:";
 
     private static final Map<String, TrackItem> tracks = new HashMap<>();
     private static final List<TrackItem> favorites = new ArrayList<>();
@@ -93,6 +95,7 @@ public class PlaybackService extends android.service.media.MediaBrowserService {
         String album = "";
         String artwork = "";
         boolean playing;
+        boolean shuffle;
         long positionMs;
         /** When positionMs was measured (elapsedRealtime), so the system can keep the clock moving on its own. */
         long positionAt = SystemClock.elapsedRealtime();
@@ -294,6 +297,8 @@ public class PlaybackService extends android.service.media.MediaBrowserService {
                         } else {
                             emit("playTrack", -1, id);
                         }
+                    } else if (mediaId != null && mediaId.startsWith(SHUFFLE_ALL_PREFIX) && listener != null) {
+                        emit("shufflePlaylist", -1, mediaId.substring(SHUFFLE_ALL_PREFIX.length()));
                     }
                 }
 
@@ -304,6 +309,11 @@ public class PlaybackService extends android.service.media.MediaBrowserService {
                     state.positionAt = SystemClock.elapsedRealtime();
                     render();
                     emit("seek", positionMs / 1000.0);
+                }
+
+                @Override
+                public void onCustomAction(String action, Bundle extras) {
+                    if (SHUFFLE_ACTION.equals(action)) emit("shuffle", -1);
                 }
             },
             main
@@ -336,7 +346,12 @@ public class PlaybackService extends android.service.media.MediaBrowserService {
                         children.add(folder(PLAYLIST_PREFIX + playlist.getKey(), playlist.getValue()));
                     }
                 } else if (parentId.startsWith(PLAYLIST_PREFIX)) {
-                    addTracks(children, playlistTracks.get(parentId.substring(PLAYLIST_PREFIX.length())));
+                    String playlistId = parentId.substring(PLAYLIST_PREFIX.length());
+                    List<TrackItem> items = playlistTracks.get(playlistId);
+                    if (items != null && !items.isEmpty()) {
+                        children.add(shuffleAll(playlistId));
+                    }
+                    addTracks(children, items);
                 }
             }
         } else {
@@ -369,6 +384,16 @@ public class PlaybackService extends android.service.media.MediaBrowserService {
         return new MediaBrowser.MediaItem(
             new android.media.MediaDescription.Builder().setMediaId(id).setTitle(title).build(),
             MediaBrowser.MediaItem.FLAG_BROWSABLE
+        );
+    }
+
+    private static MediaBrowser.MediaItem shuffleAll(String playlistId) {
+        return new MediaBrowser.MediaItem(
+            new android.media.MediaDescription.Builder()
+                .setMediaId(SHUFFLE_ALL_PREFIX + playlistId)
+                .setTitle("Shuffle All")
+                .build(),
+            MediaBrowser.MediaItem.FLAG_PLAYABLE
         );
     }
 
@@ -500,6 +525,7 @@ public class PlaybackService extends android.service.media.MediaBrowserService {
             PlaybackState.ACTION_SEEK_TO;
         return new PlaybackState.Builder()
             .setActions(actions)
+            .addCustomAction(shuffleAction())
             .setState(
                 state.playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
                 state.positionMs,
@@ -507,6 +533,14 @@ public class PlaybackService extends android.service.media.MediaBrowserService {
                 state.positionAt
             )
             .build();
+    }
+
+    private PlaybackState.CustomAction shuffleAction() {
+        return new PlaybackState.CustomAction.Builder(
+            SHUFFLE_ACTION,
+            getString(state.shuffle ? R.string.playback_shuffle_on : R.string.playback_shuffle_off),
+            state.shuffle ? R.drawable.ic_media_shuffle_on : R.drawable.ic_media_shuffle
+        ).build();
     }
 
     private Notification buildNotification() {
