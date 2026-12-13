@@ -15,6 +15,7 @@ import { cn } from "../lib/format";
 import { useSystem } from "../stores/system";
 import { useUi } from "../stores/ui";
 import { BackupSection } from "./BackupSection";
+import { SyncSection } from "./SyncSection";
 import { PlaybackSection } from "./PlaybackSection";
 import { SpotifyImport } from "./SpotifyImport";
 import { AccentPicker, LayoutSection } from "./CustomizeSection";
@@ -186,6 +187,8 @@ export function SettingsDialog() {
         <LayoutSection />
 
         <BackupSection />
+
+        <SyncSection />
 
         <SpotifyImport />
 

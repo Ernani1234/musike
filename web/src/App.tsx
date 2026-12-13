@@ -17,6 +17,7 @@ import { MD, useMediaQuery } from "./hooks/useMediaQuery";
 import { useShortcuts } from "./hooks/useShortcuts";
 import { getT } from "./i18n";
 import { capabilities } from "./lib/api";
+import { startSync } from "./lib/sync/sync";
 import { cn } from "./lib/format";
 import { legacyRedirect, NOW_PLAYING_HASH, paths } from "./lib/routes";
 import { usePlayer } from "./player/player";
@@ -50,7 +51,8 @@ export default function App() {
   useShortcuts();
 
   useEffect(() => {
-    void loadLibrary();
+    // Sync starts once the local library is in, so the first merge compares real libraries.
+    void loadLibrary().then(() => startSync());
   }, [loadLibrary]);
 
   // Check yt-dlp shortly after start and say so once if something needs doing (not on Android: no yt-dlp there).
