@@ -546,7 +546,7 @@ export const en = {
         : `kept ${n} playlists that were deleted on one device but edited on another`,
     errors: {
       auth: "GitHub refused the token. Check it can read and write this repository.",
-      notFound: "Repository or branch not found. Check the names above.",
+      notFound: "Repository or branch not found. Check the names above, and that the token's repository access includes this repository with Contents read and write.",
       conflict: "The library changed while syncing. Try again.",
       rateLimit: "GitHub's rate limit was reached. Try again in a few minutes.",
       network: "Couldn't reach GitHub. Check the connection and try again.",
