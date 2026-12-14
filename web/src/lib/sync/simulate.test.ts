@@ -16,9 +16,11 @@ class FakeGitHub {
   file: { content: string; sha: string } | null = null;
   private counter = 0;
 
-  fetch = (async (_url: string, init: RequestInit = {}) => {
+  fetch = (async (url: string, init: RequestInit = {}) => {
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
     if ((init.method ?? "GET") === "GET") {
+      // The repository and its branch exist; only the file may be missing.
+      if (!url.includes("/contents/")) return json({ name: "musike-library" });
       if (!this.file) return json({ message: "Not Found" }, 404);
       return json({ content: Buffer.from(this.file.content, "utf8").toString("base64"), sha: this.file.sha, encoding: "base64" });
     }

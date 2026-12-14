@@ -10,7 +10,16 @@ export interface GithubSyncConfig {
   deviceName: string;
 }
 
-export type SyncErrorKind = "auth" | "notFound" | "conflict" | "rateLimit" | "network" | "invalid" | "http";
+export type SyncErrorKind =
+  | "auth"
+  | "notFound"
+  | "repoAccess"
+  | "branchMissing"
+  | "conflict"
+  | "rateLimit"
+  | "network"
+  | "invalid"
+  | "http";
 
 /** A sync failure the settings UI can explain; `kind` picks the message. */
 export class SyncError extends Error {
@@ -96,6 +105,32 @@ function parseSyncLibrary(text: string): SyncLibrary {
   return { favorites: library.favorites, playlists: library.playlists };
 }
 
+/**
+ * A 404 from the contents API covers three different problems: the file isn't
+ * there yet, the branch isn't there, or the token can't see the repository at
+ * all (GitHub hides private repositories from tokens without access to them).
+ * Asking about the repository and the branch tells them apart.
+ */
+async function probeRepoAccess(config: GithubSyncConfig, fetchFn: FetchFn): Promise<void> {
+  const repoUrl = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}`;
+  try {
+    await githubFetch(fetchFn, repoUrl, { headers: headers(config) });
+  } catch (e) {
+    if (e instanceof SyncError && e.kind === "notFound") {
+      throw new SyncError("repoAccess", "GitHub can't see this repository with this token", 404);
+    }
+    throw e;
+  }
+  try {
+    await githubFetch(fetchFn, `${repoUrl}/branches/${encodeURIComponent(config.branch)}`, { headers: headers(config) });
+  } catch (e) {
+    if (e instanceof SyncError && e.kind === "notFound") {
+      throw new SyncError("branchMissing", "The branch doesn't exist in this repository", 404);
+    }
+    throw e;
+  }
+}
+
 /** Reads the synced library; null when the file doesn't exist yet (first sync). */
 export async function readSyncFile(
   config: GithubSyncConfig,
@@ -107,9 +142,12 @@ export async function readSyncFile(
       headers: headers(config),
     });
   } catch (e) {
-    // A missing file and a missing repository both answer 404; the write tells them apart,
-    // because creating a file in a missing repository fails while a new file succeeds.
-    if (e instanceof SyncError && e.kind === "notFound") return null;
+    // The file may simply not exist yet; the probe separates that from a
+    // repository or branch this token can't reach.
+    if (e instanceof SyncError && e.kind === "notFound") {
+      await probeRepoAccess(config, fetchFn);
+      return null;
+    }
     throw e;
   }
   const body = (await res.json()) as { content?: string; sha?: string; encoding?: string };
@@ -133,16 +171,22 @@ export async function writeSyncFile(
     device: config.deviceName,
     library,
   };
-  const res = await githubFetch(fetchFn, contentsUrl(config), {
-    method: "PUT",
-    headers: { ...headers(config), "content-type": "application/json" },
-    body: JSON.stringify({
-      message: `Sync Musike library from ${config.deviceName || "a device"}`,
-      content: encodeBase64(JSON.stringify(file, null, 2)),
-      branch: config.branch,
-      ...(sha ? { sha } : {}),
-    }),
-  });
+  let res: Response;
+  try {
+    res = await githubFetch(fetchFn, contentsUrl(config), {
+      method: "PUT",
+      headers: { ...headers(config), "content-type": "application/json" },
+      body: JSON.stringify({
+        message: `Sync Musike library from ${config.deviceName || "a device"}`,
+        content: encodeBase64(JSON.stringify(file, null, 2)),
+        branch: config.branch,
+        ...(sha ? { sha } : {}),
+      }),
+    });
+  } catch (e) {
+    if (e instanceof SyncError && e.kind === "notFound") await probeRepoAccess(config, fetchFn);
+    throw e;
+  }
   const body = (await res.json()) as { content?: { sha?: string } };
   if (typeof body.content?.sha !== "string") throw new SyncError("http", "GitHub didn't confirm the sync file");
   return body.content.sha;

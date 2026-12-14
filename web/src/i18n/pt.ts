@@ -529,7 +529,9 @@ export const pt: Messages = {
         : `mantidas ${n} playlists apagadas em um aparelho mas editadas em outro`,
     errors: {
       auth: "O GitHub recusou o token. Confira se ele pode ler e escrever neste repositório.",
-      notFound: "Repositório ou branch não encontrado. Confira os nomes acima e se o acesso do token inclui este repositório, com Contents de leitura e escrita.",
+      notFound: "Repositório ou branch não encontrado. Confira os nomes acima.",
+      repoAccess: "O GitHub não enxerga este repositório com este token. Na página do token, inclua este repositório no acesso dele, com Contents de leitura e escrita.",
+      branchMissing: "Essa branch não existe neste repositório. Confira o nome da branch acima.",
       conflict: "A biblioteca mudou durante a sincronização. Tente de novo.",
       rateLimit: "O limite de uso do GitHub foi atingido. Tente de novo em alguns minutos.",
       network: "Não foi possível falar com o GitHub. Confira a conexão e tente de novo.",

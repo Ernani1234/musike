@@ -41,8 +41,24 @@ test("reads and parses the sync file, sending the token", async () => {
 });
 
 test("a missing file reads as null (first sync)", async () => {
-  const fetchFn = fakeFetch(() => json({ message: "Not Found" }, 404));
+  const fetchFn = fakeFetch((url) =>
+    url.includes("/contents/") ? json({ message: "Not Found" }, 404) : json({ name: "musike-library" }),
+  );
   assert.equal(await readSyncFile(config, fetchFn), null);
+});
+
+test("a repository the token can't see is reported as repoAccess", async () => {
+  const fetchFn = fakeFetch(() => json({ message: "Not Found" }, 404));
+  await assert.rejects(readSyncFile(config, fetchFn), (e: unknown) => e instanceof SyncError && e.kind === "repoAccess");
+});
+
+test("a missing branch is reported as branchMissing", async () => {
+  const fetchFn = fakeFetch((url) =>
+    url.includes("/branches/") || url.includes("/contents/")
+      ? json({ message: "Not Found" }, 404)
+      : json({ name: "musike-library" }),
+  );
+  await assert.rejects(readSyncFile(config, fetchFn), (e: unknown) => e instanceof SyncError && e.kind === "branchMissing");
 });
 
 test("a file that isn't a Musike library is rejected", async () => {
