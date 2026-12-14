@@ -33,6 +33,8 @@ jobs:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       - name: Typecheck
         run: pnpm typecheck
+      - name: Test the library sync
+        run: pnpm --filter @musike/web test
       - name: Build the web app
         run: pnpm build
       - name: Build the web app for Android and iOS (server code inside)
