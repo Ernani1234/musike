@@ -32,6 +32,7 @@ Runs as a **Windows**, **macOS** and **Linux** app, as an **Android**, **Android
 - [How it works](#how-it-works)
 - [Installation](#installation)
 - [Moving your library (backup)](#moving-your-library-backup)
+- [Sync between devices](#sync-between-devices)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Configuration](#configuration)
 - [API](#api)
@@ -80,6 +81,7 @@ Musike started from the idea behind the old Discord music bots: a server that fe
 - **Year in review:** minutes listened, your top songs and artists, your month, your time of day, your top day and longest streak, and your top 50 saved as a playlist in one click (Library > Your year in music; on Home in December and January). A song counts after 30 seconds of listening; the totals stay on your own server or phone, in `stats.json`
 - Select many tracks at once to play, favorite or add to a playlist
 - **Backup to a file** to move everything to another Musike: merge or replace, with a preview before importing
+- **Sync between devices** through your own private GitHub repository: playlists and favorites stay in step on phone and computer, removals and renames included
 - **Import from Spotify:** export your playlists with [Exportify](https://exportify.net) ("Export All"), pick the zip in **Settings > Import from Spotify**, and Musike finds every song on YouTube Music (title, artist and length must match). Each playlist comes over as a Musike playlist and "Liked Songs" become Favorites; songs it can't find are listed, and the import merges without deleting anything
 
 **Make it yours**
@@ -333,6 +335,17 @@ The file is readable, versioned JSON:
 ```
 
 On import the server validates every track (YouTube ID, sizes, `https://` images only), skips invalid entries instead of rejecting the whole file, and refuses backups from newer versions with a clear message.
+
+## Sync between devices
+
+Musike can keep playlists and favorites in step between devices through a private GitHub repository of yours. No server to run: each device syncs when the app opens and a few seconds after every change, and the repository's commit history doubles as a backup you can roll back.
+
+1. Create a **private** repository, for example `musike-library`, with a README so the `main` branch exists. Keep it private: the synced file lists the songs you save.
+2. Create a [fine-grained access token](https://github.com/settings/personal-access-tokens/new) limited to that repository, with **Contents: read and write**. Nothing else.
+3. On each device, open **Settings > Sync between devices**, turn it on, and fill in your GitHub user, the repository, and the token. **Save and sync**.
+4. The first sync merges the libraries without losing anything: playlists with the same name become one, and every track and favorite from both sides is kept.
+
+After that, additions, removals and renames travel both ways. A playlist deleted on one device and edited on another is kept, so a sync never loses music. Listening history and appearance stay per device. The token is stored only on the device and sent only to `api.github.com`.
 
 ## Keyboard shortcuts
 
