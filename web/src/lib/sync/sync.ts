@@ -59,13 +59,25 @@ function writeJson(key: string, value: unknown) {
   }
 }
 
+/** Pasted values often carry a stray space; GitHub treats "musike-library " as another repository. */
+const trimmed = (s: SyncSettings): SyncSettings => ({
+  ...s,
+  owner: s.owner.trim(),
+  repo: s.repo.trim(),
+  branch: s.branch.trim(),
+  path: s.path.trim(),
+  token: s.token.trim(),
+  deviceName: s.deviceName.trim(),
+});
+
 export function loadSyncSettings(): SyncSettings {
-  return { ...defaults, ...readJson<Partial<SyncSettings>>(CONFIG_KEY) };
+  return trimmed({ ...defaults, ...readJson<Partial<SyncSettings>>(CONFIG_KEY) });
 }
 
 export function saveSyncSettings(settings: SyncSettings) {
-  writeJson(CONFIG_KEY, settings);
-  useSync.setState({ settings });
+  const clean = trimmed(settings);
+  writeJson(CONFIG_KEY, clean);
+  useSync.setState({ settings: clean });
 }
 
 interface StoredBase {
