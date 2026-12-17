@@ -1,4 +1,4 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 
 /**
  * Resolving tracks on iOS goes through the app's own network stack (ios/App/App/MusikeYouTube.swift): YouTube
@@ -22,6 +22,19 @@ const bridge = (
 ).webkit?.messageHandlers?.musikeResolve;
 
 export const nativeResolverAvailable = () => !!bridge && Capacitor.getPlatform() === "ios";
+
+interface AndroidResolverPlugin {
+  resolve(options: { id: string; lang: string; region: string }): Promise<ResolveResult>;
+}
+
+const AndroidResolver = registerPlugin<AndroidResolverPlugin>("MusikePlayback", {
+  web: () => ({ resolve: async () => ({ url: "", mime: "", title: "", duration: 0, error: "unavailable" }) }),
+});
+
+/** Android: resolves the audio URL in the app's native code (MusikeYouTube.java), outside the web view. */
+export function resolveOnAndroid(videoId: string, lang: string, region: string): Promise<ResolveResult> {
+  return AndroidResolver.resolve({ id: videoId, lang, region });
+}
 
 const pending = new Map<number, (result: ResolveResult) => void>();
 let sequence = 0;

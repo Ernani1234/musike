@@ -18,13 +18,14 @@ interface PlaybackPlugin {
     shuffle?: boolean;
   }): Promise<void>;
   updateLibrary(options: { library: string }): Promise<void>;
+  audio(options: Record<string, unknown>): Promise<void>;
   addListener(event: "action", fn: (e: { action: string; position?: number; id?: string }) => void): Promise<PluginListenerHandle>;
 }
 
 const noop = async () => {};
 const Playback = registerPlugin<PlaybackPlugin>("MusikePlayback", {
   // In a desktop browser (development), there is nothing to drive.
-  web: () => ({ update: noop, updateLibrary: noop, addListener: async () => ({ remove: noop }) }),
+  web: () => ({ update: noop, updateLibrary: noop, audio: noop, addListener: async () => ({ remove: noop }) }),
 });
 
 /**
@@ -68,6 +69,10 @@ const androidMedia: SystemMedia = {
 
 export function syncNativeLibrary(library: Library) {
   void Playback.updateLibrary({ library: JSON.stringify(library) });
+}
+
+export function nativeAudioCommand(options: Record<string, unknown>) {
+  void Playback.audio(options);
 }
 
 const iosMedia: SystemMedia = {

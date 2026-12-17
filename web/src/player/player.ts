@@ -420,18 +420,21 @@ export const usePlayer = create<PlayerState>((set, get) => {
   }
 
   // A stream URL that expired mid-song gets one fresh try from the same spot before giving up.
-  let retriedToken = -1;
+  let retriedIndex = -1;
 
   function onError(media: HTMLMediaElement) {
     const mine = token;
     const url = media.currentSrc || media.src;
-    if (capabilities.retryOnError && retriedToken !== mine) {
+    if (capabilities.retryOnError && retriedIndex !== get().index) {
       const at = media.currentTime || get().position;
-      load(get().index, { startAt: at, autoplay: true });
-      retriedToken = token;
+      retriedIndex = get().index;
+      void explainStreamError(url).then(() => {
+        if (mine === token) load(get().index, { startAt: at, autoplay: true });
+      });
       return;
     }
     set({ status: "error" });
+    console.error("stream error", media.error?.code, media.error?.message, url.split("?")[0], url.match(/[?&]itag=(\d+)/)?.[1]);
     explainStreamError(url).then(({ message, code }) => {
       if (mine === token) report(message, code);
     });

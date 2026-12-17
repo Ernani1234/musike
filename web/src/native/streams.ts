@@ -1,10 +1,10 @@
 import { Capacitor } from "@capacitor/core";
-import { DEFAULT_CLIENTS, directAudio, fetchRemoteClients, validClients, type DirectAudio } from "../../../server/src/directAudio";
+import { directAudio, fetchRemoteClients, validClients, type DirectAudio } from "../../../server/src/directAudio";
 import { msg, tr } from "../../../server/src/i18n";
 import { getLang } from "../i18n";
 import { ApiError } from "../lib/apiTypes";
 import { config } from "./shims/config";
-import { nativeResolverAvailable, resolveNatively } from "./ytplayer";
+import { nativeResolverAvailable, resolveNatively, resolveOnAndroid as resolveNativelyOnAndroid } from "./ytplayer";
 
 /**
  * Resolves a track's audio on the phone, the job yt-dlp does on the server. On iOS the app's native side asks first
@@ -14,18 +14,23 @@ import { nativeResolverAvailable, resolveNatively } from "./ytplayer";
  */
 
 const ios = Capacitor.getPlatform() === "ios";
-// On iOS VISIONOS is bot-checked from the web view while the IOS client still answers; Android uses the client
-// yt-dlp itself relies on.
-const PLATFORM_CLIENTS = ios ? ["IOS", "VISIONOS"] : DEFAULT_CLIENTS;
+// On iOS VISIONOS is bot-checked from the web view while the IOS client still answers. On Android IOS_PRODUCER is the
+// client yt-dlp uses; its URLs play where the plain IOS client's are refused with HTTP 403.
+const PLATFORM_CLIENTS = ios ? ["IOS", "VISIONOS"] : ["IOS_PRODUCER", "VISIONOS", "IOS"];
 const REMOTE_KEY = ios ? "ios" : "clients";
 const CLIENTS_KEY = ios ? "musike:stream-clients-ios" : "musike:stream-clients";
 
 const cache = new Map<string, DirectAudio>();
 const inflight = new Map<string, Promise<DirectAudio>>();
 
+/** The platform's own clients always stay in the list, and their order is kept, so a remote list can't reorder them. */
+function withFallbacks(list: string[]): string[] {
+  return [...new Set([...PLATFORM_CLIENTS, ...list])];
+}
+
 function storedClients(): string[] {
   try {
-    return validClients(JSON.parse(localStorage.getItem(CLIENTS_KEY) ?? "null")) ?? PLATFORM_CLIENTS;
+    return withFallbacks(validClients(JSON.parse(localStorage.getItem(CLIENTS_KEY) ?? "null")) ?? PLATFORM_CLIENTS);
   } catch {
     return PLATFORM_CLIENTS;
   }
@@ -36,7 +41,7 @@ let clients = storedClients();
 // Pick up a newer client list in the background; the stored one (or the default) is used meanwhile.
 void fetchRemoteClients(REMOTE_KEY).then((remote) => {
   if (!remote) return;
-  clients = remote;
+  clients = withFallbacks(remote);
   try {
     localStorage.setItem(CLIENTS_KEY, JSON.stringify(remote));
   } catch {
@@ -63,14 +68,39 @@ async function resolveOnIos(id: string): Promise<DirectAudio | null> {
   }
 }
 
+/** Android: the app's native resolver (MusikeYouTube.java), or null to fall back to the in-app clients. */
+async function resolveOnAndroid(id: string): Promise<DirectAudio | null> {
+  try {
+    const r = await resolveNativelyOnAndroid(id, getLang(), config.location);
+    if (r.error || !r.url) return null;
+    const expire = Number(new URL(r.url).searchParams.get("expire")) * 1000;
+    return {
+      url: r.url,
+      mime: r.mime || "audio/mp4",
+      title: r.title,
+      duration: r.duration,
+      expiresAt: expire || Date.now() + 3 * 3600_000,
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function resolve(id: string): Promise<DirectAudio> {
-  const native = await resolveOnIos(id);
+  const native = ios ? await resolveOnIos(id) : await resolveOnAndroid(id);
   if (native) {
     cache.set(id, native);
     return native;
   }
   try {
-    const resolved = await directAudio(id, clients, getLang());
+    let resolved = await directAudio(id, clients, getLang());
+    if (!ios && new URL(resolved.url).searchParams.get("c") === "IOS") {
+      try {
+        resolved = await directAudio(id, ["VISIONOS", "ANDROID", "TV"], getLang());
+      } catch (e) {
+        console.warn("MusikeStreams non-IOS clients failed", id, (e as Error).message);
+      }
+    }
     cache.set(id, resolved);
     return resolved;
   } catch (e) {

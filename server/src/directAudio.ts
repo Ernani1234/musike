@@ -1,3 +1,4 @@
+import { Innertube } from "youtubei.js";
 import type { Lang } from "./i18n.js";
 import { text, withClient } from "./search.js";
 
@@ -39,13 +40,37 @@ export async function fetchRemoteClients(key: "clients" | "ios" = "clients"): Pr
   }
 }
 
+const PRODUCER_CLIENT = "IOS_PRODUCER";
+let producerSession: Promise<Innertube> | null = null;
+
+/** A session that identifies as yt-dlp's IOS_PRODUCER client; kept apart from the shared session. */
+function producer(): Promise<Innertube> {
+  producerSession ??= Innertube.create({ retrieve_player: false, fetch: (input, init) => fetch(input, init) }).then((yt) => {
+    Object.assign(yt.session.context.client, {
+      clientName: PRODUCER_CLIENT,
+      clientVersion: "0.147.945",
+      deviceMake: "Apple",
+      deviceModel: "iPhone16,2",
+      osName: "iPhone",
+      osVersion: "18.3.2.22D82",
+      userAgent: "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+    });
+    return yt;
+  });
+  return producerSession;
+}
+
 /** Tries each client in turn. Throws with YouTube's reason (or an empty message) when none of them has audio. */
 export async function directAudio(id: string, clients: string[], lang?: Lang): Promise<DirectAudio> {
   let reason = "";
   for (const client of clients) {
     try {
-      const info: any = await withClient((yt) => yt.getBasicInfo(id, { client: client as never }), lang);
+      const info: any =
+        client === PRODUCER_CLIENT
+          ? await (await producer()).getBasicInfo(id)
+          : await withClient((yt) => yt.getBasicInfo(id, { client: client as never }), lang);
       const status = info.playability_status;
+      if (client === PRODUCER_CLIENT) console.warn(`IOS_PRODUCER ${id} playability ${status?.status} ${text(status?.reason)}`);
       if (status?.status && status.status !== "OK") {
         reason = text(status.reason) || reason;
         continue;
@@ -67,6 +92,7 @@ export async function directAudio(id: string, clients: string[], lang?: Lang): P
         expiresAt: expire || Date.now() + 3 * 3600_000,
       };
     } catch (e) {
+      if (client === PRODUCER_CLIENT) console.warn(`IOS_PRODUCER ${id} threw ${(e as Error).message}`);
       reason = (e as Error).message || reason;
     }
   }

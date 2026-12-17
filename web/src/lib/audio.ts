@@ -6,8 +6,11 @@
  * `musikeAudio` handler (ios/App/App/MusikeAudio.swift). This class keeps the slice of the HTMLMediaElement API the
  * player uses — src, play, pause, currentTime, duration, volume, buffered and the events — backed by that player.
  *
- * Everywhere else it is the plain `<audio>` the app has always used.
+ * On Android it plays through ExoPlayer (MusikeAudio.java) for the same reason: the WebView's `<audio>` rejects some
+ * YouTube streams. Everywhere else it is the plain `<audio>` the app has always used.
  */
+
+import { nativeAudioCommand } from "../native/media";
 
 interface Bridge {
   postMessage(message: unknown): void;
@@ -22,6 +25,10 @@ interface NativePayload {
 
 const nativeBridge = (globalThis as { webkit?: { messageHandlers?: { musikeAudio?: Bridge } } }).webkit?.messageHandlers
   ?.musikeAudio;
+
+const androidBridge: Bridge | undefined = (globalThis as { Capacitor?: unknown }).Capacitor
+  ? { postMessage: (message) => nativeAudioCommand(message as Record<string, unknown>) }
+  : undefined;
 
 class Buffered {
   constructor(private to: number) {}
@@ -205,12 +212,11 @@ class NativeAudio extends EventTarget {
   }
 }
 
-/** The audio element for this platform: native on iOS, a real `<audio>` everywhere else. */
+/** The audio element for this platform: native on iOS and Android, a real `<audio>` in a desktop browser. */
 export function createAudio(): HTMLAudioElement {
-  if (!nativeBridge) {
-    const audio = new Audio();
-    audio.preload = "auto";
-    return audio;
-  }
-  return new NativeAudio(nativeBridge) as unknown as HTMLAudioElement;
+  if (nativeBridge) return new NativeAudio(nativeBridge) as unknown as HTMLAudioElement;
+  if (androidBridge) return new NativeAudio(androidBridge) as unknown as HTMLAudioElement;
+  const audio = new Audio();
+  audio.preload = "auto";
+  return audio;
 }

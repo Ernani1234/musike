@@ -18,9 +18,11 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class MusikePlaybackPlugin extends Plugin {
 
     private final Handler main = new Handler(Looper.getMainLooper());
+    private MusikeAudio audio;
 
     @Override
     public void load() {
+        audio = new MusikeAudio(this);
         PlaybackService.listener = (action, position, mediaId) -> {
             Log.i("MusikePlayback", "Sending action=" + action + " id=" + mediaId + " to WebView");
             JSObject event = new JSObject();
@@ -70,6 +72,57 @@ public class MusikePlaybackPlugin extends Plugin {
             PlaybackService.refresh(getContext());
         });
         call.resolve();
+    }
+
+    @PluginMethod
+    public void audio(PluginCall call) {
+        String cmd = call.getString("cmd", "");
+        switch (cmd) {
+            case "load":
+                audio.load(call.getString("url", ""), call.getDouble("startAt", 0.0));
+                break;
+            case "play":
+                audio.play();
+                break;
+            case "pause":
+                audio.pause();
+                break;
+            case "seek":
+                audio.seek(call.getDouble("to", 0.0));
+                break;
+            case "volume":
+                audio.setVolume(call.getDouble("value", 1.0));
+                break;
+            case "muted":
+                audio.setMuted(Boolean.TRUE.equals(call.getBoolean("value", false)));
+                break;
+            default:
+                break;
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void resolve(PluginCall call) {
+        String id = call.getString("id", "");
+        MusikeYouTube.resolve(id, call.getString("lang", "en"), call.getString("region", "US"), new MusikeYouTube.Callback() {
+            @Override
+            public void onResult(String url, String mime, String title, double duration) {
+                JSObject result = new JSObject();
+                result.put("url", url);
+                result.put("mime", mime);
+                result.put("title", title);
+                result.put("duration", duration);
+                call.resolve(result);
+            }
+
+            @Override
+            public void onError(String message) {
+                JSObject result = new JSObject();
+                result.put("error", message);
+                call.resolve(result);
+            }
+        });
     }
 
     @PluginMethod

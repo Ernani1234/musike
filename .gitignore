@@ -15,6 +15,24 @@ server/cache/
 .claude/
 .agents/
 
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+scripts/build-and-deploy.ps1
+scripts/phone-profile.json
+
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.gradletasknamecache
+gradle-app.setting
+local.properties
+
 # Misc
 *.log
 .env
