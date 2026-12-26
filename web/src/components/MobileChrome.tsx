@@ -1,7 +1,9 @@
 import { BooksIcon, HouseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { motion } from "motion/react";
 import { NavLink, useNavigate } from "react-router";
 import { cn } from "../lib/format";
 import { useT } from "../i18n";
+import { spring } from "../lib/motion";
 import { NOW_PLAYING_HASH, paths } from "../lib/routes";
 import { selectCurrent, usePlayer, useStatusText } from "../player/player";
 import { Artwork } from "./Artwork";
@@ -35,12 +37,13 @@ export function TabBar() {
             >
               {({ isActive }) => (
                 <>
-                  <span
-                    className={cn(
-                      "absolute top-0 h-[3px] w-8 rounded-b-full bg-accent transition-transform duration-300 ease-out-expo",
-                      isActive ? "scale-x-100" : "scale-x-0",
-                    )}
-                  />
+                  {isActive && (
+                    <motion.span
+                      layoutId="tab-active"
+                      transition={spring}
+                      className="absolute top-0 h-[3px] w-8 rounded-b-full bg-accent"
+                    />
+                  )}
                   <Icon size={24} weight={isActive ? "fill" : "regular"} />
                   {t.nav[key]}
                 </>

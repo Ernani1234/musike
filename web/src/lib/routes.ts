@@ -15,6 +15,14 @@ export const paths = {
   playlist: (id: string) => `/playlist/${id}`,
 };
 
+/** How deep a page sits: sections are 0, collections 1, detail pages 2. Page transitions read this. */
+export function routeDepth(pathname: string): number {
+  if (/^\/(favorites|history|playlist\/[^/]+|recap|lyrics)$/.test(pathname)) return 1;
+  if (/^\/search\/(genre|artist|album|youtube-playlist)\//.test(pathname)) return 2;
+  if (pathname === paths.searchList) return 1;
+  return 0;
+}
+
 /** Hash that opens the full-screen Now Playing sheet on phones (so Back closes it). */
 export const NOW_PLAYING_HASH = "now-playing";
 

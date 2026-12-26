@@ -8,11 +8,13 @@ import {
   MagnifyingGlassIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
+import { motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router";
 import { useT } from "../i18n";
 import { DONATE_URL } from "../lib/donate";
 import { cn } from "../lib/format";
+import { spring } from "../lib/motion";
 import { paths } from "../lib/routes";
 import { useAppearance } from "../stores/appearance";
 import { useLibrary } from "../stores/library";
@@ -140,15 +142,18 @@ export function Rail() {
               title={t.nav[key]}
               className={({ isActive }) =>
                 cn(
-                  "flex h-11 items-center justify-center gap-3 rounded-full transition-colors duration-200 wide:justify-start wide:px-4 [@media(max-height:540px)]:h-9",
-                  isActive ? "bg-surface-4 text-fg" : "text-fg-2 hover:bg-surface-3 hover:text-fg",
+                  "relative flex h-11 items-center justify-center gap-3 rounded-full transition-colors duration-200 wide:justify-start wide:px-4 [@media(max-height:540px)]:h-9",
+                  isActive ? "text-fg" : "text-fg-2 hover:bg-surface-3 hover:text-fg",
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon size={22} weight={isActive ? "fill" : "regular"} />
-                  <span className="hidden text-sm font-medium wide:inline">{t.nav[key]}</span>
+                  {isActive && (
+                    <motion.span layoutId="rail-active" transition={spring} className="absolute inset-0 rounded-full bg-surface-4" />
+                  )}
+                  <Icon size={22} weight={isActive ? "fill" : "regular"} className="relative" />
+                  <span className="relative hidden text-sm font-medium wide:inline">{t.nav[key]}</span>
                 </>
               )}
             </NavLink>
