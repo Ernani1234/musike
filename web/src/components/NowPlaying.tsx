@@ -299,7 +299,7 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
           role="dialog"
           aria-modal="true"
           aria-label={t.nowPlaying.title}
-          initial={reduce ? { opacity: 0 } : { y: "100%" }}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: "14%" }}
           animate={{ y: 0, opacity: 1 }}
           exit={reduce ? { opacity: 0 } : { y: "100%" }}
           transition={springSoft}
