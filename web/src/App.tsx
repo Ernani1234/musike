@@ -169,7 +169,7 @@ export default function App() {
             </AnimatePresence>
           )}
         </main>
-        {panelOpen && hasTrack && <SidePanel />}
+        <AnimatePresence initial={false}>{panelOpen && hasTrack && <SidePanel key="side-panel" />}</AnimatePresence>
       </div>
 
       {isMd ? (
