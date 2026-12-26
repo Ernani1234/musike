@@ -53,11 +53,16 @@ Uma única cor de acento, **Volt**, sobre grafite frio. Distante do blurple do D
 
 ## Movimento
 
-- Curva padrão: `cubic-bezier(0.16, 1, 0.3, 1)`, 200-320 ms.
-- Sheet Tocando agora: spring (`stiffness 380, damping 36`), arrastar para fechar.
+- Princípio: a interface mostra sempre onde você está. Nada de cortes secos: o elemento tocado vira a página, voltar refaz o mesmo caminho e os menus nascem do botão que os abriu.
+- Só `transform` e `opacity`, 180-280 ms, springs interrompíveis (`web/src/lib/motion.ts`); mudar de ideia no meio reage na hora.
+- Elemento compartilhado (`layoutId`): a capa do álbum, do artista, da playlist e o nome do gênero crescem do tile/chip para o cabeçalho da página de detalhe, e voltam ao retornar. O mini player expande para a sheet Tocando agora com a mesma arte.
+- Transições de página direcionais: avançar entra da direita com fade, voltar inverte; trocar de seção (rail no desktop, tab bar no celular) é crossfade com o indicador da seção ativa deslizando entre os itens. A profundidade das rotas fica em `web/src/lib/routes.ts`.
+- Menus e diálogos crescem da origem (ponto ou botão que abriu) e fecham pelo caminho inverso. No desktop, popovers de hover usam intenção de cinco pontos: área segura do ponteiro aos quatro cantos do painel, redesenhada a cada movimento, e o elemento de baixo volta a responder após 50 ms de ponteiro parado.
+- Listas animam layout ao adicionar, remover e reordenar; skeletons somem em fade para o conteúdo; toasts empilhados; play/pause em crossfade. Ações frequentes (seek, volume, digitar na busca) continuam instantâneas.
+- Curva padrão: `cubic-bezier(0.16, 1, 0.3, 1)`. Sheet Tocando agora: spring suave, arrastar para fechar; o botão voltar do Android fecha a sheet.
 - Feedback de toque: `active:scale-[0.97]`.
 - Equalizador animado só na faixa que está tocando.
-- `prefers-reduced-motion`: tudo vira instantâneo, equalizador estático.
+- `prefers-reduced-motion`: respeitado via `MotionConfig`, tudo vira instantâneo, equalizador estático.
 
 ## Layout responsivo
 
