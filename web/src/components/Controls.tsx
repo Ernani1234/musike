@@ -14,7 +14,7 @@ import {
   VideoCameraIcon,
 } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useHoverIntent } from "../hooks/useHoverIntent";
 import { useT } from "../i18n";
@@ -37,7 +37,20 @@ export function PlayPauseIcon({ size = 22 }: { size?: number }) {
       </span>
     );
   }
-  return status === "playing" ? <PauseIcon size={size} weight="fill" /> : <PlayIcon size={size} weight="fill" />;
+  return (
+    <AnimatePresence initial={false} mode="wait">
+      <motion.span
+        key={status}
+        initial={{ opacity: 0, scale: 0.7 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.7 }}
+        transition={spring}
+        className="grid place-items-center"
+      >
+        {status === "playing" ? <PauseIcon size={size} weight="fill" /> : <PlayIcon size={size} weight="fill" />}
+      </motion.span>
+    </AnimatePresence>
+  );
 }
 
 export function Transport({ big = false }: { big?: boolean }) {
@@ -239,17 +252,26 @@ export function ModeSwitch({ className }: { className?: string }) {
   // The Android app plays audio only for now.
   if (!capabilities.video) return null;
 
+  const segId = useId();
   const seg = (on: boolean) =>
     cn(
-      "flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-200",
-      on ? "bg-surface-4 text-fg shadow-[inset_0_1px_0_var(--highlight)]" : "text-fg-2 hover:text-fg",
+      "relative flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-200",
+      on ? "text-fg" : "text-fg-2 hover:text-fg",
     );
+  const segPill = (
+    <motion.span
+      layoutId={segId}
+      transition={spring}
+      className="absolute inset-0 rounded-full bg-surface-4 shadow-[inset_0_1px_0_var(--highlight)]"
+    />
+  );
 
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <div role="radiogroup" aria-label={t.player.mode} className="flex rounded-full bg-surface-1 p-1 ring-1 ring-line">
         <button type="button" role="radio" aria-checked={!preferVideo} className={seg(!preferVideo)} onClick={() => setPreferVideo(false)}>
-          <MusicNotesIcon size={15} /> {t.player.audio}
+          {!preferVideo && segPill}
+          <MusicNotesIcon size={15} className="relative" /> <span className="relative">{t.player.audio}</span>
         </button>
         <button
           type="button"
@@ -259,7 +281,8 @@ export function ModeSwitch({ className }: { className?: string }) {
           onClick={() => setPreferVideo(true)}
           title={t.player.watchClip}
         >
-          <VideoCameraIcon size={15} /> {t.player.video}
+          {preferVideo && segPill}
+          <VideoCameraIcon size={15} className="relative" /> <span className="relative">{t.player.video}</span>
         </button>
       </div>
       {showingVideo && (

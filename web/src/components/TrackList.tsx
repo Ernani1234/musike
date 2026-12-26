@@ -1,8 +1,10 @@
 import { ClockIcon, DotsThreeIcon, HeartIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
 import { memo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { TOUCH, useMediaQuery } from "../hooks/useMediaQuery";
 import { useT } from "../i18n";
 import { cn, formatTime } from "../lib/format";
+import { fade, spring } from "../lib/motion";
 import type { Track } from "../lib/types";
 import { selectCurrent, usePlayer } from "../player/player";
 import { useAppearance } from "../stores/appearance";
@@ -65,7 +67,12 @@ const TrackRow = memo(function TrackRow({
   };
 
   return (
-    <li
+    <motion.li
+      layout="position"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, x: -24 }}
+      transition={spring}
       onContextMenu={(e) => {
         // On a touch screen, in a list you can pick from, a long press on the artwork picks the track; anywhere else
         // it opens the menu, which has "Select" too. A right click always opens the menu.
@@ -77,7 +84,7 @@ const TrackRow = memo(function TrackRow({
         menuAt(e);
       }}
       className={cn(
-        "group relative grid items-center gap-3 rounded-xl px-2 py-1.5 transition-colors duration-150 select-none hover:bg-surface-2 md:px-3 [-webkit-touch-callout:none]",
+        "group relative grid items-center gap-3 rounded-xl px-2 py-1.5 transition-colors duration-150 select-none hover:bg-surface-2 active:bg-surface-3 md:px-3 [-webkit-touch-callout:none]",
         checks
           ? showAlbum
             ? "grid-cols-[auto_auto_1fr_auto] md:grid-cols-[auto_28px_auto_1fr_auto_auto] lg:grid-cols-[auto_28px_auto_minmax(0,1.4fr)_minmax(0,1fr)_auto_auto]"
@@ -160,7 +167,7 @@ const TrackRow = memo(function TrackRow({
       >
         <DotsThreeIcon size={22} weight="bold" />
       </button>
-    </li>
+    </motion.li>
   );
 });
 
@@ -241,10 +248,11 @@ export function TrackList({ tracks, context, playlistId, showAlbum: albumWanted 
           <span className="w-9" />
         </div>
       )}
-      <ul className="flex flex-col">
+      <motion.ul initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fade} className="flex flex-col">
+        <AnimatePresence initial={false} mode="popLayout">
         {tracks.map((t, i) => (
           <TrackRow
-            key={`${t.id}-${i}`}
+            key={`${t.id}-${tracks.slice(0, i).filter((x) => x.id === t.id).length}`}
             track={t}
             position={i}
             playlistId={playlistId}
@@ -257,7 +265,8 @@ export function TrackList({ tracks, context, playlistId, showAlbum: albumWanted 
             touch={touch}
           />
         ))}
-      </ul>
+        </AnimatePresence>
+      </motion.ul>
     </div>
   );
 }
@@ -265,7 +274,14 @@ export function TrackList({ tracks, context, playlistId, showAlbum: albumWanted 
 export function TrackListSkeleton({ rows = 8 }: { rows?: number }) {
   const t = useT();
   return (
-    <ul aria-label={t.common.loading} className="flex flex-col gap-1">
+    <motion.ul
+      aria-label={t.common.loading}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={fade}
+      className="flex flex-col gap-1"
+    >
       {Array.from({ length: rows }, (_, i) => (
         <li key={i} className="flex items-center gap-3 px-2 py-1.5 md:px-3">
           <span className="hidden w-7 md:block" />
@@ -276,6 +292,6 @@ export function TrackListSkeleton({ rows = 8 }: { rows?: number }) {
           </span>
         </li>
       ))}
-    </ul>
+    </motion.ul>
   );
 }

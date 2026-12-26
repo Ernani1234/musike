@@ -1,4 +1,5 @@
 import { CircleNotchIcon, MusicNotesIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { Artwork } from "../components/Artwork";
@@ -9,7 +10,7 @@ import { useRemote } from "../hooks/useRemote";
 import { api } from "../lib/api";
 import { useI18n, useT, type Lang } from "../i18n";
 import { cn } from "../lib/format";
-import { sharedArtwork } from "../lib/motion";
+import { sharedArtwork, spring } from "../lib/motion";
 import { paths } from "../lib/routes";
 import type { GenreArtist, GenrePage } from "../lib/types";
 
@@ -69,12 +70,13 @@ function GenreBody({ id, lang }: { id: string; lang: Lang }) {
       aria-selected={view === v}
       onClick={() => setParams(v === "tracks" ? { view: "songs" } : {}, { replace: true, state: location.state })}
       className={cn(
-        "h-9 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors duration-200",
-        view === v ? "bg-fg text-bg" : "bg-surface-3 text-fg-2 hover:text-fg",
+        "relative h-9 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors duration-200",
+        view === v ? "text-bg" : "bg-surface-3 text-fg-2 hover:text-fg",
       )}
     >
-      {label}
-      {count !== undefined && <span className="ml-1.5 font-mono text-xs opacity-60">{count}</span>}
+      {view === v && <motion.span layoutId="genre-tab" transition={spring} className="absolute inset-0 rounded-full bg-fg" />}
+      <span className="relative">{label}</span>
+      {count !== undefined && <span className="relative ml-1.5 font-mono text-xs opacity-60">{count}</span>}
     </button>
   );
 
