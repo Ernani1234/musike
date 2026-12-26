@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MD, useMediaQuery } from "../hooks/useMediaQuery";
 import { useT } from "../i18n";
+import { spring } from "../lib/motion";
 import { IconButton } from "./IconButton";
 
 /**
@@ -50,7 +51,7 @@ export function Modal({ open, onClose, title, children }: Props) {
             initial={from}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={from}
-            transition={{ type: "spring", stiffness: 420, damping: 38 }}
+            transition={spring}
             className="island safe-bottom relative w-full rounded-b-none md:mx-4 md:max-w-md md:rounded-[20px]"
           >
             <div className="island-core p-4 md:p-5">
