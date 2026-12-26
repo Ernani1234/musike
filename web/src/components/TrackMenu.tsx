@@ -17,6 +17,7 @@ import { useNavigate } from "react-router";
 import { MD, useMediaQuery } from "../hooks/useMediaQuery";
 import { useT } from "../i18n";
 import { cn } from "../lib/format";
+import { spring } from "../lib/motion";
 import { paths } from "../lib/routes";
 import { usePlayer } from "../player/player";
 import { useLibrary } from "../stores/library";
@@ -154,12 +155,15 @@ export function TrackMenu() {
           {isMd ? (
             <motion.div
               ref={box}
-              initial={{ opacity: 0, scale: 0.97 }}
+              initial={{ opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              style={pos}
-              className="absolute w-64 origin-top-left rounded-2xl border border-line-strong bg-surface-2 p-1.5 shadow-[0_16px_48px_rgb(0_0_0/0.45)]"
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={spring}
+              style={{
+                ...pos,
+                transformOrigin: `${Math.min(256, Math.max(0, menu.x - pos.left))}px ${Math.max(0, menu.y - pos.top)}px`,
+              }}
+              className="absolute w-64 rounded-2xl border border-line-strong bg-surface-2 p-1.5 shadow-[0_16px_48px_rgb(0_0_0/0.45)]"
             >
               {content}
             </motion.div>
@@ -168,7 +172,7 @@ export function TrackMenu() {
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
-              transition={{ type: "spring", stiffness: 420, damping: 40 }}
+              transition={spring}
               className="island safe-bottom absolute inset-x-0 bottom-0 rounded-b-none"
             >
               <div className="island-core p-2">

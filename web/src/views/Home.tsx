@@ -1,13 +1,15 @@
-import { ArrowRightIcon, ClockCounterClockwiseIcon, HeartIcon, MagnifyingGlassIcon, PlayIcon, SparkleIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, MagnifyingGlassIcon, PlayIcon, SparkleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Artwork } from "../components/Artwork";
+import { Cover } from "../components/Cover";
 import { LogoMark } from "../components/Brand";
 import { PageHeader, Section } from "../components/Page";
 import { TrackList, TrackListSkeleton } from "../components/TrackList";
 import { useRemote } from "../hooks/useRemote";
 import { useT } from "../i18n";
 import { api } from "../lib/api";
+import { sharedArtwork } from "../lib/motion";
 import { paths } from "../lib/routes";
 import type { Recap, Track } from "../lib/types";
 import { usePlayer } from "../player/player";
@@ -128,21 +130,13 @@ export default function Home() {
               to={paths.favorites}
               label={t.nav.favorites}
               tracks={favorites}
-              cover={
-                <span className="grid size-full place-items-center bg-accent-soft text-accent-text">
-                  <HeartIcon size={24} weight="fill" />
-                </span>
-              }
+              cover={<Cover kind="favorites" tracks={favorites} iconSize={24} layoutId={sharedArtwork("collection", "favorites")} className="size-full" />}
             />
             <Shortcut
               to={paths.history}
               label={t.nav.recentlyPlayed}
               tracks={history}
-              cover={
-                <span className="grid size-full place-items-center bg-surface-3 text-fg-2">
-                  <ClockCounterClockwiseIcon size={24} />
-                </span>
-              }
+              cover={<Cover kind="history" tracks={history} iconSize={24} layoutId={sharedArtwork("collection", "history")} className="size-full" />}
             />
             {playlists.slice(0, 6).map((p) => (
               <Shortcut
@@ -150,7 +144,7 @@ export default function Home() {
                 to={paths.playlist(p.id)}
                 label={p.name}
                 tracks={p.tracks}
-                cover={<Artwork src={p.tracks[0]?.thumb} className="size-full" />}
+                cover={<Cover kind="playlist" tracks={p.tracks} iconSize={24} layoutId={sharedArtwork("collection", p.id)} className="size-full" />}
               />
             ))}
           </div>}

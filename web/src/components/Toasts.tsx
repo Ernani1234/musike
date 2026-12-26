@@ -1,6 +1,7 @@
 import { CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useT } from "../i18n";
+import { spring } from "../lib/motion";
 import { useUi } from "../stores/ui";
 
 export function Toasts() {
@@ -20,8 +21,8 @@ export function Toasts() {
             layout
             initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 500, damping: 40 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            transition={spring}
             className="pointer-events-auto flex max-w-md items-center gap-2.5 rounded-full border border-line-strong bg-surface-3 py-1.5 pr-1.5 pl-3 text-sm shadow-[0_8px_30px_rgb(0_0_0/0.35)]"
           >
             <button type="button" onClick={() => dismiss(toast.id)} className="flex min-w-0 items-center gap-2.5 py-1 text-left" aria-label={t.toasts.dismiss(toast.message)}>

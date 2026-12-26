@@ -11,6 +11,7 @@ import { useI18n, useT } from "../i18n";
 import { api } from "../lib/api";
 import { paths } from "../lib/routes";
 import { cn } from "../lib/format";
+import { sharedArtwork } from "../lib/motion";
 import type { ArtistPage } from "../lib/types";
 
 /** An artist's greatest hits, ready to pick from. */
@@ -36,9 +37,18 @@ export default function Artist() {
         )}
         {page.status === "loading" && <div className="skeleton absolute inset-0" />}
         <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-black/80 via-black/25 to-transparent" />
-        <div className="relative flex min-h-44 flex-col justify-end gap-1 p-5 md:min-h-60 md:p-8">
-          <span className="text-xs font-medium text-white/75">{t.artist.label}</span>
-          <h1 className="text-[28px] leading-[1.1] font-bold tracking-tight break-words text-white md:text-5xl">{name}</h1>
+        <div className="relative flex min-h-44 items-end gap-4 p-5 md:min-h-60 md:gap-6 md:p-8">
+          <Artwork
+            src={(location.state as { art?: string } | null)?.art}
+            fallback={(location.state as { thumb?: string } | null)?.thumb}
+            iconSize={40}
+            layoutId={sharedArtwork("artist", id)}
+            className="size-24 shrink-0 rounded-full shadow-[0_16px_40px_rgb(0_0_0/0.45)] ring-2 ring-white/25 md:size-36"
+          />
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-xs font-medium text-white/75">{t.artist.label}</span>
+            <h1 className="text-[28px] leading-[1.1] font-bold tracking-tight break-words text-white md:text-5xl">{name}</h1>
+          </div>
         </div>
       </div>
 

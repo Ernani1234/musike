@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../i18n";
 import { cn } from "../lib/format";
+import { sharedArtwork, spring, springSoft } from "../lib/motion";
 import type { Track } from "../lib/types";
 import { selectCurrent, usePlayer, useStatusText } from "../player/player";
 import { useUi, type PanelTab } from "../stores/ui";
@@ -24,7 +25,7 @@ import { QueueList } from "./Queue";
 import { SLOT, VideoSlot } from "./Video";
 
 /** Artwork or the live video, with a soft ambient glow from the cover behind it. */
-function Stage({ track, slot, className }: { track: Track; slot: number; className?: string }) {
+function Stage({ track, slot, className, layoutId, onMorphDone }: { track: Track; slot: number; className?: string; layoutId?: string; onMorphDone?: () => void }) {
   const t = useT();
   const showsVideo = usePlayer((s) => s.mediaKind === "video");
   const aspect = usePlayer((s) => s.videoAspect);
@@ -51,15 +52,17 @@ function Stage({ track, slot, className }: { track: Track; slot: number; classNa
         src={track.thumb}
         alt=""
         aria-hidden="true"
-        className="absolute inset-[8%] h-[84%] w-[84%] scale-110 rounded-full object-cover opacity-50 blur-3xl"
+        className="absolute inset-[8%] h-[84%] w-[84%] scale-105 transform-gpu rounded-full object-cover opacity-45 blur-xl"
       />
-      <Artwork
-        src={track.art}
-        fallback={track.thumb}
-        alt={t.nowPlaying.coverOf(track.title)}
-        iconSize={48}
-        className="relative size-full rounded-[18px] shadow-[0_24px_60px_rgb(0_0_0/0.45)]"
-      />
+      <motion.div layoutId={layoutId} transition={springSoft} onLayoutAnimationComplete={onMorphDone} className="relative size-full">
+        <Artwork
+          src={track.art}
+          fallback={track.thumb}
+          alt={t.nowPlaying.coverOf(track.title)}
+          iconSize={48}
+          className="size-full rounded-[18px] shadow-[0_16px_40px_rgb(0_0_0/0.45)]"
+        />
+      </motion.div>
       {note && (
         <span className="absolute inset-x-3 bottom-3 flex items-center justify-center gap-2 rounded-full bg-black/65 px-3 py-2 text-center text-[13px] font-medium text-white backdrop-blur-md">
           {note === "findingClip" ? (
@@ -111,14 +114,31 @@ function PanelBody({ tab, slot }: { tab: PanelTab; slot: number }) {
   const index = usePlayer((s) => s.index);
   const t = useT();
 
-  if (tab === "queue") return <QueueList />;
-  if (tab === "lyrics") return <LyricsView className="h-full" />;
+  if (tab === "queue")
+    return (
+      <motion.div key="queue" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={spring}>
+        <QueueList />
+      </motion.div>
+    );
+  if (tab === "lyrics")
+    return (
+      <motion.div key="lyrics" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={spring} className="h-full">
+        <LyricsView className="h-full" />
+      </motion.div>
+    );
   if (!track) {
     return <p className="px-2 py-16 text-center text-sm text-fg-2">{t.nowPlaying.playSomething}</p>;
   }
   const nextUp = queue[index + 1];
   return (
-    <div className="flex flex-col gap-5 px-1 pb-4">
+    <motion.div
+      key="playing"
+      initial={{ opacity: 0, x: 16 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -12 }}
+      transition={spring}
+      className="flex flex-col gap-5 px-1 pb-4"
+    >
       <Stage track={track} slot={slot} />
       <TrackHeading track={track} />
       <ModeSwitch />
@@ -141,7 +161,7 @@ function PanelBody({ tab, slot }: { tab: PanelTab; slot: number }) {
           </div>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }
 
@@ -164,11 +184,12 @@ function PanelTabs({ tab, showLyrics, onTab }: { tab: PanelTab; showLyrics: bool
           aria-selected={tab === id}
           onClick={() => onTab(id)}
           className={cn(
-            "h-9 rounded-full px-4 text-sm font-medium transition-colors",
-            tab === id ? "bg-surface-4 text-fg" : "text-fg-2 hover:text-fg",
+            "relative h-9 rounded-full px-4 text-sm font-medium transition-colors",
+            tab === id ? "text-fg" : "text-fg-2 hover:text-fg",
           )}
         >
-          {label}
+          {tab === id && <motion.span layoutId="panel-tab" transition={spring} className="absolute inset-0 rounded-full bg-surface-4" />}
+          <span className="relative">{label}</span>
         </button>
       ))}
     </div>
@@ -177,12 +198,20 @@ function PanelTabs({ tab, showLyrics, onTab }: { tab: PanelTab; showLyrics: bool
 
 /** Docked right column (≥1280px). */
 export function SidePanel() {
+  const reducePanel = useReducedMotion();
   const { tab, showLyrics } = usePanelTab();
   const openPanel = useUi((s) => s.openPanel);
   const togglePanel = useUi((s) => s.togglePanel);
   const t = useT();
   return (
-    <aside className="island hidden w-[360px] shrink-0 xl:flex" aria-label={t.nowPlaying.panel}>
+    <motion.aside
+      initial={reducePanel ? { opacity: 0 } : { opacity: 0, x: 24 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={reducePanel ? { opacity: 0 } : { opacity: 0, x: 24 }}
+      transition={springSoft}
+      className="island hidden w-[360px] shrink-0 xl:flex"
+      aria-label={t.nowPlaying.panel}
+    >
       <div className="island-core flex w-full flex-col overflow-hidden">
         <div className="flex h-16 items-center justify-between px-3">
           <PanelTabs tab={tab} showLyrics={showLyrics} onTab={openPanel} />
@@ -191,10 +220,12 @@ export function SidePanel() {
           </IconButton>
         </div>
         <div className="scroll-area flex-1 overflow-y-auto px-2">
-          <PanelBody tab={tab} slot={SLOT.panel} />
+          <AnimatePresence initial={false} mode="wait">
+            <PanelBody key={tab} tab={tab} slot={SLOT.panel} />
+          </AnimatePresence>
         </div>
       </div>
-    </aside>
+    </motion.aside>
   );
 }
 
@@ -225,7 +256,7 @@ export function PanelDrawer() {
             initial={reduce ? { opacity: 0 } : { x: "105%" }}
             animate={{ x: 0, opacity: 1 }}
             exit={reduce ? { opacity: 0 } : { x: "105%" }}
-            transition={{ type: "spring", stiffness: 380, damping: 38 }}
+            transition={springSoft}
             className="island drawer-top absolute right-2 bottom-2 flex w-[380px] max-w-[calc(100vw-16px)]"
           >
             <div className="island-core flex w-full flex-col overflow-hidden">
@@ -236,7 +267,9 @@ export function PanelDrawer() {
                 </IconButton>
               </div>
               <div className="scroll-area flex-1 overflow-y-auto px-2">
-                <PanelBody tab={tab} slot={SLOT.panel} />
+                <AnimatePresence initial={false} mode="wait">
+                  <PanelBody key={tab} tab={tab} slot={SLOT.panel} />
+                </AnimatePresence>
               </div>
             </div>
           </motion.aside>
@@ -253,19 +286,25 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
   const reduce = useReducedMotion();
   const drag = useDragControls();
   const [view, setView] = useState<"player" | "queue">("player");
+  const [entered, setEntered] = useState(false);
   const t = useT();
 
   return createPortal(
-    <AnimatePresence onExitComplete={() => setView("player")}>
+    <AnimatePresence
+      onExitComplete={() => {
+        setView("player");
+        setEntered(false);
+      }}
+    >
       {open && track && (
         <motion.div
           role="dialog"
           aria-modal="true"
           aria-label={t.nowPlaying.title}
-          initial={reduce ? { opacity: 0 } : { y: "100%" }}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: "6%" }}
           animate={{ y: 0, opacity: 1 }}
           exit={reduce ? { opacity: 0 } : { y: "100%" }}
-          transition={{ type: "spring", stiffness: 380, damping: 36 }}
+          transition={springSoft}
           drag="y"
           dragListener={false}
           dragControls={drag}
@@ -274,13 +313,13 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
           onDragEnd={(_, info) => {
             if (info.offset.y > 120 || info.velocity.y > 700) onClose();
           }}
-          className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-bg md:hidden"
+          className="fixed inset-0 z-40 flex transform-gpu flex-col overflow-hidden bg-bg will-change-transform md:hidden"
         >
           <img
             src={track.thumb}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-1/2 w-full scale-125 object-cover opacity-25 blur-3xl"
+            className="pointer-events-none absolute inset-0 h-1/3 w-full scale-110 transform-gpu object-cover opacity-20 blur-xl"
           />
           <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-transparent via-bg/70 to-bg" />
 
@@ -303,14 +342,35 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
               </div>
             </div>
 
+            <AnimatePresence initial={false} mode="wait">
             {view === "queue" ? (
-              <div className="scroll-area -mx-3 flex-1 overflow-y-auto pb-6">
+              <motion.div
+                key="queue"
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={spring}
+                className="scroll-area -mx-3 flex-1 overflow-y-auto pb-6"
+              >
                 <QueueList />
-              </div>
+              </motion.div>
             ) : (
-              <div className="flex flex-1 flex-col justify-evenly gap-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
+              <motion.div
+                key="player"
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={spring}
+                className="flex flex-1 flex-col justify-evenly gap-4 pb-[calc(16px+env(safe-area-inset-bottom))]"
+              >
                 <div className="touch-none" onPointerDown={(e) => drag.start(e)}>
-                  <Stage track={track} slot={SLOT.sheet} className="max-w-[min(100%,46dvh)]" />
+                  <Stage
+                    track={track}
+                    slot={SLOT.sheet}
+                    className="max-w-[min(100%,46dvh)]"
+                    layoutId={entered ? undefined : sharedArtwork("now-playing", track.id)}
+                    onMorphDone={() => setEntered(true)}
+                  />
                 </div>
                 <div className="flex flex-col gap-4">
                   <TrackHeading track={track} large />
@@ -318,8 +378,9 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
                   <Transport big />
                   <ModeSwitch className="justify-center" />
                 </div>
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
           </div>
         </motion.div>
       )}

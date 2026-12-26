@@ -1,7 +1,9 @@
 import { BooksIcon, HouseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { motion } from "motion/react";
 import { NavLink, useNavigate } from "react-router";
 import { cn } from "../lib/format";
 import { useT } from "../i18n";
+import { sharedArtwork, spring } from "../lib/motion";
 import { NOW_PLAYING_HASH, paths } from "../lib/routes";
 import { selectCurrent, usePlayer, useStatusText } from "../player/player";
 import { Artwork } from "./Artwork";
@@ -18,7 +20,7 @@ export function TabBar() {
   return (
     <nav
       aria-label={t.nav.main}
-      className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/85 backdrop-blur-xl"
+      className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/90 backdrop-blur-md"
     >
       <ul className="mx-auto grid h-16 max-w-md grid-cols-3">
         {tabs.map(({ to, key, Icon, end }) => (
@@ -35,12 +37,13 @@ export function TabBar() {
             >
               {({ isActive }) => (
                 <>
-                  <span
-                    className={cn(
-                      "absolute top-0 h-[3px] w-8 rounded-b-full bg-accent transition-transform duration-300 ease-out-expo",
-                      isActive ? "scale-x-100" : "scale-x-0",
-                    )}
-                  />
+                  {isActive && (
+                    <motion.span
+                      layoutId="tab-active"
+                      transition={spring}
+                      className="absolute top-0 h-[3px] w-8 rounded-b-full bg-accent"
+                    />
+                  )}
                   <Icon size={24} weight={isActive ? "fill" : "regular"} />
                   {t.nav[key]}
                 </>
@@ -75,7 +78,7 @@ export function MiniPlayer() {
             className="flex min-w-0 flex-1 items-center gap-3 text-left"
             aria-label={t.player.openNowPlaying(track.title)}
           >
-            <Artwork src={track.thumb} className="size-11 rounded-[10px]" />
+            <Artwork src={track.thumb} layoutId={sharedArtwork("now-playing", track.id)} className="size-11 rounded-[10px]" />
             <span className="min-w-0">
               <span className="block truncate text-sm font-medium">{track.title}</span>
               <span className={cn("block truncate text-xs", status === "error" ? "text-danger" : "text-fg-2")}>

@@ -1,7 +1,9 @@
+import { motion } from "motion/react";
 import { Link } from "react-router";
 import { useRemote } from "../hooks/useRemote";
 import { useI18n, useT } from "../i18n";
 import { api } from "../lib/api";
+import { sharedArtwork, spring } from "../lib/motion";
 import { paths } from "../lib/routes";
 import type { Genre } from "../lib/types";
 
@@ -40,9 +42,11 @@ export function GenrePanel({ id }: { id: string }) {
               <Link
                 to={paths.genre(g.id)}
                 state={{ name: g.name }}
-                className="block h-9 rounded-full bg-surface-3 px-4 text-sm leading-9 transition-colors hover:bg-surface-4"
+                className="block h-9 rounded-full bg-surface-3 px-4 text-sm leading-9 transition-[background-color,transform] hover:bg-surface-4 active:scale-[0.97]"
               >
-                {g.name}
+                <motion.span layoutId={sharedArtwork("genre", g.id)} transition={spring} className="inline-block">
+                  {g.name}
+                </motion.span>
               </Link>
             </li>
           ))}

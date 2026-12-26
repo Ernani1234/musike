@@ -1,8 +1,10 @@
 import { ClockIcon, DotsThreeIcon, HeartIcon, VideoCameraIcon } from "@phosphor-icons/react";
-import { memo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { TOUCH, useMediaQuery } from "../hooks/useMediaQuery";
+import { AnimatePresence, motion } from "motion/react";
+import { memo, useCallback, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { MD, TOUCH, useMediaQuery } from "../hooks/useMediaQuery";
 import { useT } from "../i18n";
 import { cn, formatTime } from "../lib/format";
+import { fade, spring } from "../lib/motion";
 import type { Track } from "../lib/types";
 import { selectCurrent, usePlayer } from "../player/player";
 import { useAppearance } from "../stores/appearance";
@@ -16,7 +18,9 @@ import { Check, pressedOn, SelectedCount, SelectionBar, Short } from "./Selectio
 interface RowProps {
   track: Track;
   position: number;
-  onPlay: () => void;
+  onPlay: (position: number) => void;
+  /** Layout animation per row; off in long lists, where measuring every row drops frames. */
+  animated?: boolean;
   playlistId?: string;
   showAlbum: boolean;
   /** Lists you can pick tracks from (see TrackList). */
@@ -24,15 +28,18 @@ interface RowProps {
   selected?: boolean;
   /** Something is picked: taps pick instead of playing (and on a touch screen, the checkboxes show). */
   selecting?: boolean;
-  onToggle?: () => void;
+  onToggle?: (id: string) => void;
   /** A touch screen rather than a mouse (see TrackList). */
   touch?: boolean;
+  /** Wide enough for the desktop columns; below that they are not rendered at all. */
+  wide?: boolean;
 }
 
 const TrackRow = memo(function TrackRow({
   track,
   position,
   onPlay,
+  animated,
   playlistId,
   showAlbum,
   selectable,
@@ -40,6 +47,7 @@ const TrackRow = memo(function TrackRow({
   selecting,
   onToggle,
   touch,
+  wide,
 }: RowProps) {
   const isCurrent = usePlayer((s) => selectCurrent(s)?.id === track.id);
   const isPlaying = usePlayer((s) => s.status === "playing" || s.status === "loading");
@@ -60,36 +68,35 @@ const TrackRow = memo(function TrackRow({
       playlistId,
       x: fromButton ? r.right - 256 : e.clientX,
       y: fromButton ? r.bottom + 6 : e.clientY,
-      select: touch && selectable && onToggle ? { selected: !!selected, toggle: onToggle } : undefined,
+      select: touch && selectable && onToggle ? { selected: !!selected, toggle: () => onToggle(track.id) } : undefined,
     });
   };
 
-  return (
-    <li
-      onContextMenu={(e) => {
-        // On a touch screen, in a list you can pick from, a long press on the artwork picks the track; anywhere else
-        // it opens the menu, which has "Select" too. A right click always opens the menu.
-        if (touch && selectable && onToggle && pressedOn(art.current, e)) {
-          e.preventDefault();
-          onToggle();
-          return;
-        }
-        menuAt(e);
-      }}
-      className={cn(
-        "group relative grid items-center gap-3 rounded-xl px-2 py-1.5 transition-colors duration-150 select-none hover:bg-surface-2 md:px-3 [-webkit-touch-callout:none]",
-        checks
-          ? showAlbum
-            ? "grid-cols-[auto_auto_1fr_auto] md:grid-cols-[auto_28px_auto_1fr_auto_auto] lg:grid-cols-[auto_28px_auto_minmax(0,1.4fr)_minmax(0,1fr)_auto_auto]"
-            : "grid-cols-[auto_auto_1fr_auto] md:grid-cols-[auto_28px_auto_1fr_auto_auto]"
-          : showAlbum
-            ? "grid-cols-[auto_1fr_auto] md:grid-cols-[28px_auto_1fr_auto_auto] lg:grid-cols-[28px_auto_minmax(0,1.4fr)_minmax(0,1fr)_auto_auto]"
-            : "grid-cols-[auto_1fr_auto] md:grid-cols-[28px_auto_1fr_auto_auto]",
-      )}
-    >
+  const onContextMenu = (e: MouseEvent) => {
+    // On a touch screen, in a list you can pick from, a long press on the artwork picks the track; anywhere else
+    // it opens the menu, which has "Select" too. A right click always opens the menu.
+    if (touch && selectable && onToggle && pressedOn(art.current, e)) {
+      e.preventDefault();
+      onToggle(track.id);
+      return;
+    }
+    menuAt(e);
+  };
+  const cls = cn(
+    "group relative grid items-center gap-3 rounded-xl px-2 py-1.5 transition-colors duration-150 select-none hover:bg-surface-2 active:bg-surface-3 md:px-3 [-webkit-touch-callout:none] [content-visibility:auto] [contain-intrinsic-size:auto_56px]",
+    checks
+      ? showAlbum
+        ? "grid-cols-[auto_auto_1fr_auto] md:grid-cols-[auto_28px_auto_1fr_auto_auto] lg:grid-cols-[auto_28px_auto_minmax(0,1.4fr)_minmax(0,1fr)_auto_auto]"
+        : "grid-cols-[auto_auto_1fr_auto] md:grid-cols-[auto_28px_auto_1fr_auto_auto]"
+      : showAlbum
+        ? "grid-cols-[auto_1fr_auto] md:grid-cols-[28px_auto_1fr_auto_auto] lg:grid-cols-[28px_auto_minmax(0,1.4fr)_minmax(0,1fr)_auto_auto]"
+        : "grid-cols-[auto_1fr_auto] md:grid-cols-[28px_auto_1fr_auto_auto]",
+  );
+  const content = (
+    <>
       <button
         type="button"
-        onClick={selecting && onToggle ? onToggle : onPlay}
+        onClick={selecting && onToggle ? () => onToggle(track.id) : () => onPlay(position)}
         aria-label={t.common.playX(track.title)}
         className="absolute inset-0 rounded-xl focus-visible:outline-offset-[-2px]"
       />
@@ -100,16 +107,18 @@ const TrackRow = memo(function TrackRow({
           role="checkbox"
           aria-checked={!!selected}
           aria-label={t.selection.select(track.title)}
-          onClick={onToggle}
+          onClick={() => onToggle?.(track.id)}
           className="relative z-10 -my-1.5 -ml-2 flex h-14 w-10 items-center justify-center"
         >
           <Check on={!!selected} />
         </button>
       )}
 
-      <span className="pointer-events-none hidden justify-center font-mono text-[13px] text-fg-3 tabular-nums md:flex">
-        {isCurrent ? <Equalizer live={isPlaying} /> : position + 1}
-      </span>
+      {wide && (
+        <span className="pointer-events-none hidden justify-center font-mono text-[13px] text-fg-3 tabular-nums md:flex">
+          {isCurrent ? <Equalizer live={isPlaying} /> : position + 1}
+        </span>
+      )}
 
       <div ref={art} className="pointer-events-none relative">
         <Artwork src={track.thumb} className="size-11 rounded-[10px]" />
@@ -131,8 +140,9 @@ const TrackRow = memo(function TrackRow({
         </p>
       </div>
 
-      {showAlbum && <p className="pointer-events-none hidden truncate text-sm text-fg-2 lg:block">{track.album ?? ""}</p>}
+      {wide && showAlbum && <p className="pointer-events-none hidden truncate text-sm text-fg-2 lg:block">{track.album ?? ""}</p>}
 
+      {wide && (
       <div className="relative z-10 hidden items-center gap-1 md:flex">
         <button
           type="button"
@@ -150,6 +160,7 @@ const TrackRow = memo(function TrackRow({
           {track.duration ? formatTime(track.duration) : ""}
         </span>
       </div>
+      )}
 
       <button
         type="button"
@@ -160,7 +171,26 @@ const TrackRow = memo(function TrackRow({
       >
         <DotsThreeIcon size={22} weight="bold" />
       </button>
-    </li>
+    </>
+  );
+  if (!animated)
+    return (
+      <li onContextMenu={onContextMenu} className={cls}>
+        {content}
+      </li>
+    );
+  return (
+    <motion.li
+      layout="position"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, x: -24 }}
+      transition={spring}
+      onContextMenu={onContextMenu}
+      className={cls}
+    >
+      {content}
+    </motion.li>
   );
 });
 
@@ -193,16 +223,46 @@ export function TrackList({ tracks, context, playlistId, showAlbum: albumWanted 
   // Pages ask for the album column where it makes sense; Settings can turn it off everywhere.
   const showAlbum = useAppearance((s) => s.albumColumn) && albumWanted;
   const touch = useMediaQuery(TOUCH);
+  const wide = useMediaQuery(MD);
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const chosen = selection ? tracks.filter((x) => picked.has(x.id)) : [];
   const allSelected = tracks.length > 0 && chosen.length === tracks.length;
   const checks = !!selection && (chosen.length > 0 || !touch);
-  const toggle = (id: string) =>
+  const toggle = useCallback((id: string) => {
     setPicked((prev) => {
       const next = new Set(prev);
       if (!next.delete(id)) next.add(id);
       return next;
     });
+  }, []);
+  const playAt = useCallback(
+    (i: number) => playList(context ?? tracks, i),
+    [playList, context, tracks],
+  );
+  // Per-row layout animation only where it stays smooth; long lists render plain rows.
+  const animated = tracks.length <= 48;
+  const seen = new Map<string, number>();
+  const rows = tracks.map((t, i) => {
+    const dup = seen.get(t.id) ?? 0;
+    seen.set(t.id, dup + 1);
+    return (
+      <TrackRow
+        key={`${t.id}-${dup}`}
+        track={t}
+        position={i}
+        playlistId={playlistId}
+        showAlbum={showAlbum}
+        onPlay={playAt}
+        animated={animated}
+        selectable={!!selection}
+        selected={picked.has(t.id)}
+        selecting={chosen.length > 0}
+        onToggle={selection ? toggle : undefined}
+        touch={touch}
+        wide={wide}
+      />
+    );
+  });
   return (
     <div>
       {selection && (
@@ -241,23 +301,15 @@ export function TrackList({ tracks, context, playlistId, showAlbum: albumWanted 
           <span className="w-9" />
         </div>
       )}
-      <ul className="flex flex-col">
-        {tracks.map((t, i) => (
-          <TrackRow
-            key={`${t.id}-${i}`}
-            track={t}
-            position={i}
-            playlistId={playlistId}
-            showAlbum={showAlbum}
-            onPlay={() => playList(context ?? tracks, i)}
-            selectable={!!selection}
-            selected={picked.has(t.id)}
-            selecting={chosen.length > 0}
-            onToggle={selection ? () => toggle(t.id) : undefined}
-            touch={touch}
-          />
-        ))}
-      </ul>
+      <motion.ul initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fade} className="flex flex-col">
+        {animated ? (
+          <AnimatePresence initial={false} mode="popLayout">
+            {rows}
+          </AnimatePresence>
+        ) : (
+          rows
+        )}
+      </motion.ul>
     </div>
   );
 }
@@ -265,7 +317,14 @@ export function TrackList({ tracks, context, playlistId, showAlbum: albumWanted 
 export function TrackListSkeleton({ rows = 8 }: { rows?: number }) {
   const t = useT();
   return (
-    <ul aria-label={t.common.loading} className="flex flex-col gap-1">
+    <motion.ul
+      aria-label={t.common.loading}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={fade}
+      className="flex flex-col gap-1"
+    >
       {Array.from({ length: rows }, (_, i) => (
         <li key={i} className="flex items-center gap-3 px-2 py-1.5 md:px-3">
           <span className="hidden w-7 md:block" />
@@ -276,6 +335,6 @@ export function TrackListSkeleton({ rows = 8 }: { rows?: number }) {
           </span>
         </li>
       ))}
-    </ul>
+    </motion.ul>
   );
 }

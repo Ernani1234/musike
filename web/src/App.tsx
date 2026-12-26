@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router";
 import { AddToPlaylistDialog, ShortcutsDialog } from "./components/Dialogs";
 import { MiniPlayer, TabBar } from "./components/MobileChrome";
@@ -18,7 +19,8 @@ import { useShortcuts } from "./hooks/useShortcuts";
 import { getT } from "./i18n";
 import { capabilities } from "./lib/api";
 import { cn } from "./lib/format";
-import { legacyRedirect, NOW_PLAYING_HASH, paths } from "./lib/routes";
+import { spring } from "./lib/motion";
+import { legacyRedirect, NOW_PLAYING_HASH, paths, routeDepth } from "./lib/routes";
 import { usePlayer } from "./player/player";
 import { useLibrary } from "./stores/library";
 import { openSettings, useSystem } from "./stores/system";
@@ -100,6 +102,38 @@ export default function App() {
     if (saved) requestAnimationFrame(() => main.current?.scrollTo({ top: saved }));
   }, [location.pathname]);
 
+  const prevPath = useRef(location.pathname);
+  const depthDelta = routeDepth(location.pathname) - routeDepth(prevPath.current);
+  const direction = depthDelta === 0 ? 0 : Math.sign(depthDelta);
+  useEffect(() => {
+    prevPath.current = location.pathname;
+  }, [location.pathname]);
+
+  // The sheet is a hash change: keep the page element stable so opening it
+  // does not re-render the (possibly long) page underneath.
+  const routes = useMemo(
+    () => (
+      <Routes location={{ ...location, hash: "" }}>
+        <Route path={paths.home} element={<Home />} />
+        <Route path={paths.search} element={<Search />} />
+        <Route path={paths.searchList} element={<BatchSearch />} />
+        <Route path="/search/genre/:id" element={<Genre />} />
+        <Route path="/search/artist/:id" element={<Artist />} />
+        <Route path="/search/album/:id" element={<Album />} />
+        <Route path="/search/youtube-playlist/:id" element={<Album source="youtube" />} />
+        <Route path={paths.lyrics} element={<LyricsPage />} />
+        <Route path={paths.library} element={<Library />} />
+        <Route path={paths.recap} element={<Recap />} />
+        <Route path={paths.favorites} element={<Collection kind="favorites" />} />
+        <Route path={paths.history} element={<Collection kind="history" />} />
+        <Route path="/playlist/:id" element={<Collection kind="playlist" />} />
+        <Route path="*" element={<Home />} />
+      </Routes>
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [location.pathname, location.search, location.state],
+  );
+
   const sheetOpen = !isMd && location.hash === SHEET_HASH;
   const closeSheet = () => {
     // Pop the history entry the sheet pushed, so Back and the close button behave the same.
@@ -109,6 +143,7 @@ export default function App() {
   };
 
   return (
+    <MotionConfig reducedMotion="user" transition={spring}>
     <div className={cn("grain flex h-dvh flex-col bg-bg md:gap-2 md:p-2", desktop && "md:pt-0")}>
       {desktop && <TitleBar />}
       <div className="flex min-h-0 flex-1 md:gap-2">
@@ -124,25 +159,35 @@ export default function App() {
           {legacy ? (
             <Navigate to={legacy} replace />
           ) : (
-            <Routes>
-              <Route path={paths.home} element={<Home />} />
-              <Route path={paths.search} element={<Search />} />
-              <Route path={paths.searchList} element={<BatchSearch />} />
-              <Route path="/search/genre/:id" element={<Genre />} />
-              <Route path="/search/artist/:id" element={<Artist />} />
-              <Route path="/search/album/:id" element={<Album />} />
-              <Route path="/search/youtube-playlist/:id" element={<Album source="youtube" />} />
-              <Route path={paths.lyrics} element={<LyricsPage />} />
-              <Route path={paths.library} element={<Library />} />
-              <Route path={paths.recap} element={<Recap />} />
-              <Route path={paths.favorites} element={<Collection kind="favorites" />} />
-              <Route path={paths.history} element={<Collection kind="history" />} />
-              <Route path="/playlist/:id" element={<Collection kind="playlist" />} />
-              <Route path="*" element={<Home />} />
-            </Routes>
+            <AnimatePresence initial={false} mode="popLayout" custom={direction}>
+              <motion.div
+                key={location.pathname}
+                custom={direction}
+                variants={{
+                  enter: (d: number) => ({ opacity: 0, x: d * 16 }),
+                  center: (d: number) => ({
+                    opacity: 1,
+                    x: 0,
+                    transition: { duration: d === 0 ? 0.16 : 0.22, ease: [0.22, 1, 0.36, 1] as const },
+                  }),
+                  leave: (d: number) => ({
+                    opacity: 0,
+                    x: d * -12,
+                    pointerEvents: "none" as const,
+                    transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const },
+                  }),
+                }}
+                initial="enter"
+                animate="center"
+                exit="leave"
+                className="min-h-full"
+              >
+            {routes}
+              </motion.div>
+            </AnimatePresence>
           )}
         </main>
-        {panelOpen && hasTrack && <SidePanel />}
+        <AnimatePresence initial={false}>{panelOpen && hasTrack && <SidePanel key="side-panel" />}</AnimatePresence>
       </div>
 
       {isMd ? (
@@ -165,5 +210,6 @@ export default function App() {
       <SleepTimerDialog />
       <Toasts />
     </div>
+    </MotionConfig>
   );
 }
