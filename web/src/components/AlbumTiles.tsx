@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { cn } from "../lib/format";
+import { sharedArtwork } from "../lib/motion";
 import { paths } from "../lib/routes";
 import type { AlbumCard } from "../lib/types";
 import { Artwork } from "./Artwork";
@@ -8,14 +9,17 @@ import { Artwork } from "./Artwork";
 export function AlbumTile({ album, className }: { album: AlbumCard; className?: string }) {
   const sub = [album.artist, album.year].filter(Boolean).join(" · ");
   return (
-    <Link to={paths.album(album.id)} state={{ name: album.title }} className={cn("group flex flex-col gap-2", className)}>
-      <span className="block overflow-hidden rounded-[14px]">
-        <Artwork
-          src={album.art}
-          fallback={album.thumb}
-          className="aspect-square w-full transition-transform duration-300 ease-out-expo group-hover:scale-[1.04]"
-        />
-      </span>
+    <Link
+      to={paths.album(album.id)}
+      state={{ name: album.title, art: album.art, thumb: album.thumb }}
+      className={cn("group flex flex-col gap-2 transition-transform duration-200 ease-out-expo active:scale-[0.98]", className)}
+    >
+      <Artwork
+        src={album.art}
+        fallback={album.thumb}
+        layoutId={sharedArtwork("album", album.id)}
+        className="aspect-square w-full rounded-[14px]"
+      />
       <span className="min-w-0">
         <span className="block truncate text-sm font-semibold">{album.title}</span>
         {sub && <span className="block truncate text-xs text-fg-2">{sub}</span>}

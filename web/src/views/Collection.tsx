@@ -10,6 +10,7 @@ import { Action } from "../components/Selection";
 import { TrackList } from "../components/TrackList";
 import { useT } from "../i18n";
 import { shuffled } from "../lib/format";
+import { sharedArtwork } from "../lib/motion";
 import { paths } from "../lib/routes";
 import type { Track } from "../lib/types";
 import { usePlayer } from "../player/player";
@@ -74,6 +75,7 @@ export default function Collection({ kind }: Props) {
             kind={kind}
             tracks={tracks}
             iconSize={64}
+            layoutId={sharedArtwork("collection", kind === "playlist" ? (id ?? "") : kind)}
             className="size-44 shrink-0 rounded-[18px] shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-52"
           />
           <div className="flex min-w-0 flex-col items-center gap-2 text-center md:items-start md:text-left">

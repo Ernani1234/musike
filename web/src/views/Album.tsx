@@ -10,6 +10,7 @@ import { useRemote } from "../hooks/useRemote";
 import { useI18n, useT } from "../i18n";
 import { api } from "../lib/api";
 import { shuffled } from "../lib/format";
+import { sharedArtwork } from "../lib/motion";
 import { paths } from "../lib/routes";
 import type { AlbumPage } from "../lib/types";
 import { usePlayer } from "../player/player";
@@ -59,16 +60,13 @@ export default function Album({ source = "album" }: { source?: "album" | "youtub
       <div className="relative">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-20 h-72 bg-linear-to-b from-accent-soft to-transparent" />
         <div className="relative flex flex-col items-center gap-5 px-4 pt-2 pb-6 md:flex-row md:items-end md:gap-6 md:px-6 md:pt-6">
-          {album ? (
-            <Artwork
-              src={album.art}
-              fallback={album.thumb}
-              iconSize={64}
-              className="size-44 shrink-0 rounded-[18px] shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-52"
-            />
-          ) : (
-            <span className="skeleton size-44 shrink-0 rounded-[18px] md:size-52" />
-          )}
+          <Artwork
+            src={album?.art ?? (location.state as { art?: string } | null)?.art}
+            fallback={album?.thumb ?? (location.state as { thumb?: string } | null)?.thumb}
+            iconSize={64}
+            layoutId={sharedArtwork("album", id)}
+            className="size-44 shrink-0 rounded-[18px] shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-52"
+          />
           <div className="flex min-w-0 flex-col items-center gap-2 text-center md:items-start md:text-left">
             {album?.kind && <span className="text-xs font-medium text-fg-2">{album.kind}</span>}
             <h1 className="max-w-full text-[28px] leading-[1.1] font-bold tracking-tight break-words md:text-5xl">{title}</h1>

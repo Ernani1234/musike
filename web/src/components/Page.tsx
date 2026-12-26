@@ -1,8 +1,10 @@
 import { ArrowLeftIcon, GearSixIcon } from "@phosphor-icons/react";
+import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useT } from "../i18n";
 import { cn } from "../lib/format";
+import { spring } from "../lib/motion";
 import { needsAttention, useSystem } from "../stores/system";
 import { useUi } from "../stores/ui";
 import { LogoMark } from "./Brand";
@@ -11,11 +13,14 @@ import { IconButton } from "./IconButton";
 /** Sticky page header. On phones it carries the brand mark and the settings entry, since there is no rail. */
 export function PageHeader({
   title,
+  titleLayoutId,
   actions,
   mobileOnly,
   className,
 }: {
   title?: ReactNode;
+  /** Shared-element id for the title, when it grows out of the chip or tile that opened the page. */
+  titleLayoutId?: string;
   actions?: ReactNode;
   /** Pages with their own large hero title only need the compact bar on phones. */
   mobileOnly?: boolean;
@@ -35,7 +40,17 @@ export function PageHeader({
     >
       <div className="flex h-14 items-center gap-3 px-4 md:h-16 md:px-6">
         <LogoMark className="size-7 shrink-0 text-accent-text md:hidden" />
-        {title && <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight md:text-xl">{title}</h1>}
+        {title && (
+          <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight md:text-xl">
+            {titleLayoutId ? (
+              <motion.span layoutId={titleLayoutId} transition={spring} className="inline-block">
+                {title}
+              </motion.span>
+            ) : (
+              title
+            )}
+          </h1>
+        )}
         {!title && <span className="flex-1" />}
         {actions}
         <IconButton

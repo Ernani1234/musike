@@ -5,23 +5,25 @@ import { Cover, type CoverKind } from "../components/Cover";
 import { NamePlaylistDialog } from "../components/Dialogs";
 import { PageHeader } from "../components/Page";
 import { useT } from "../i18n";
+import { sharedArtwork } from "../lib/motion";
 import { paths } from "../lib/routes";
 import type { Track } from "../lib/types";
 import { IconButton } from "../components/IconButton";
 import { useLibrary } from "../stores/library";
 import { useUi } from "../stores/ui";
 
-function Entry({ to, name, kind, tracks, sub }: { to: string; name: string; kind: CoverKind; tracks: Track[]; sub: string }) {
+function Entry({ to, name, kind, tracks, sub, layoutId }: { to: string; name: string; kind: CoverKind; tracks: Track[]; sub: string; layoutId: string }) {
   return (
     <li>
       <Link
         to={to}
-        className="group flex items-center gap-3 rounded-[16px] p-2 transition-colors hover:bg-surface-2 md:flex-col md:items-stretch md:gap-3 md:p-3"
+        className="group flex items-center gap-3 rounded-[16px] p-2 transition-[background-color,transform] hover:bg-surface-2 active:scale-[0.99] md:flex-col md:items-stretch md:gap-3 md:p-3"
       >
         <Cover
           kind={kind}
           tracks={tracks}
           iconSize={26}
+          layoutId={layoutId}
           className="size-16 shrink-0 rounded-[12px] md:aspect-square md:size-auto md:w-full md:rounded-[14px] md:shadow-[0_12px_32px_rgb(0_0_0/0.3)]"
         />
         <span className="min-w-0">
@@ -62,8 +64,8 @@ export default function Library() {
       />
 
       <ul className="grid grid-cols-1 gap-1 px-2 pt-2 md:grid-cols-3 md:gap-2 md:px-4 lg:grid-cols-4 2xl:grid-cols-6">
-        <Entry to={paths.favorites} name={t.nav.favorites} kind="favorites" tracks={favorites} sub={t.common.tracks(favorites.length)} />
-        <Entry to={paths.history} name={t.nav.recentlyPlayed} kind="history" tracks={history} sub={t.common.tracks(history.length)} />
+        <Entry to={paths.favorites} name={t.nav.favorites} kind="favorites" tracks={favorites} sub={t.common.tracks(favorites.length)} layoutId={sharedArtwork("collection", "favorites")} />
+        <Entry to={paths.history} name={t.nav.recentlyPlayed} kind="history" tracks={history} sub={t.common.tracks(history.length)} layoutId={sharedArtwork("collection", "history")} />
         <li>
           <Link
             to={paths.recap}
@@ -85,6 +87,7 @@ export default function Library() {
             name={p.name}
             kind="playlist"
             tracks={p.tracks}
+            layoutId={sharedArtwork("collection", p.id)}
             sub={t.library.playlistSub(p.tracks.length)}
           />
         ))}

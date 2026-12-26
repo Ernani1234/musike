@@ -1,6 +1,8 @@
 import { MusicNotesIcon } from "@phosphor-icons/react";
+import { motion } from "motion/react";
 import { useCallback, useState } from "react";
 import { cn } from "../lib/format";
+import { spring } from "../lib/motion";
 
 interface Props {
   src?: string;
@@ -9,6 +11,8 @@ interface Props {
   alt?: string;
   className?: string;
   iconSize?: number;
+  /** Shared-element id: the same artwork on the tile and the detail page morphs between them. */
+  layoutId?: string;
 }
 
 export function Artwork(props: Props) {
@@ -17,7 +21,7 @@ export function Artwork(props: Props) {
   return <ArtworkImage key={`${props.src ?? ""}|${props.fallback ?? ""}`} {...props} />;
 }
 
-function ArtworkImage({ src, fallback, alt = "", className, iconSize = 20 }: Props) {
+function ArtworkImage({ src, fallback, alt = "", className, iconSize = 20, layoutId }: Props) {
   const [current, setCurrent] = useState(src || fallback);
   const [state, setState] = useState<"loading" | "ok" | "error">(src || fallback ? "loading" : "error");
 
@@ -27,7 +31,11 @@ function ArtworkImage({ src, fallback, alt = "", className, iconSize = 20 }: Pro
   }, []);
 
   return (
-    <div className={cn("relative shrink-0 overflow-hidden bg-surface-3", className)}>
+    <motion.div
+      layoutId={layoutId}
+      transition={spring}
+      className={cn("relative shrink-0 overflow-hidden bg-surface-3", className)}
+    >
       {state !== "error" && current && (
         <img
           ref={imgRef}
@@ -54,6 +62,6 @@ function ArtworkImage({ src, fallback, alt = "", className, iconSize = 20 }: Pro
           <MusicNotesIcon size={iconSize} />
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

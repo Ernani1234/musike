@@ -9,6 +9,7 @@ import { useRemote } from "../hooks/useRemote";
 import { api } from "../lib/api";
 import { useI18n, useT, type Lang } from "../i18n";
 import { cn } from "../lib/format";
+import { sharedArtwork } from "../lib/motion";
 import { paths } from "../lib/routes";
 import type { GenreArtist, GenrePage } from "../lib/types";
 
@@ -79,7 +80,7 @@ function GenreBody({ id, lang }: { id: string; lang: Lang }) {
 
   return (
     <div className="pb-8">
-      <PageHeader title={name} actions={<BackButton fallback={paths.search} />} />
+      <PageHeader title={name} titleLayoutId={sharedArtwork("genre", id)} actions={<BackButton fallback={paths.search} />} />
 
       <div role="tablist" aria-label={t.genre.viewBy} className="flex gap-2 px-4 pt-1 pb-4 md:px-6">
         {tab("artists", <Short phone={t.genre.artistsShort} wide={t.genre.artistsTab} />, page.status === "ok" ? `${artists.length}${hasMore ? "+" : ""}` : undefined)}
