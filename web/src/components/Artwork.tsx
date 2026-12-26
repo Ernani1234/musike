@@ -30,12 +30,9 @@ function ArtworkImage({ src, fallback, alt = "", className, iconSize = 20, layou
     if (img?.complete && img.naturalWidth > 0) setState("ok");
   }, []);
 
-  return (
-    <motion.div
-      layoutId={layoutId}
-      transition={spring}
-      className={cn("relative shrink-0 overflow-hidden bg-surface-3", className)}
-    >
+  const cls = cn("relative shrink-0 overflow-hidden bg-surface-3", className);
+  const inner = (
+    <>
       {state !== "error" && current && (
         <img
           ref={imgRef}
@@ -62,6 +59,13 @@ function ArtworkImage({ src, fallback, alt = "", className, iconSize = 20, layou
           <MusicNotesIcon size={iconSize} />
         </div>
       )}
+    </>
+  );
+  // Plain element unless this artwork morphs: rows render hundreds of these.
+  if (!layoutId) return <div className={cls}>{inner}</div>;
+  return (
+    <motion.div layoutId={layoutId} transition={spring} className={cls}>
+      {inner}
     </motion.div>
   );
 }

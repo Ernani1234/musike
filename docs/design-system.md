@@ -58,7 +58,7 @@ Uma única cor de acento, **Volt**, sobre grafite frio. Distante do blurple do D
 - Elemento compartilhado (`layoutId`): a capa do álbum, do artista, da playlist e o nome do gênero crescem do tile/chip para o cabeçalho da página de detalhe, e voltam ao retornar. O mini player expande para a sheet Tocando agora com a mesma arte.
 - Transições de página direcionais: avançar entra da direita com fade, voltar inverte; trocar de seção (rail no desktop, tab bar no celular) é crossfade com o indicador da seção ativa deslizando entre os itens. A profundidade das rotas fica em `web/src/lib/routes.ts`.
 - Menus e diálogos crescem da origem (ponto ou botão que abriu) e fecham pelo caminho inverso. No desktop, popovers de hover usam intenção de cinco pontos: área segura do ponteiro aos quatro cantos do painel, redesenhada a cada movimento, e o elemento de baixo volta a responder após 50 ms de ponteiro parado.
-- Listas animam layout ao adicionar, remover e reordenar; skeletons somem em fade para o conteúdo; toasts empilhados; play/pause em crossfade. Ações frequentes (seek, volume, digitar na busca) continuam instantâneas.
+- Listas animam layout ao adicionar, remover e reordenar; skeletons somem em fade para o conteúdo; toasts empilhados; play/pause em crossfade. Ações frequentes (seek, volume, digitar na busca) continuam instantâneas. Listas longas (mais de 48 faixas) usam linhas simples com `content-visibility`, sem animação de layout por linha, para a rolagem e as transições continuarem fluidas no celular.
 - Curva padrão: `cubic-bezier(0.16, 1, 0.3, 1)`. Sheet Tocando agora: spring suave, arrastar para fechar; o botão voltar do Android fecha a sheet.
 - Feedback de toque: `active:scale-[0.97]`.
 - Equalizador animado só na faixa que está tocando.

@@ -33,18 +33,19 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
     );
   }
 
+  const animated = queue.length <= 48;
+  const seen = new Map<string, number>();
+  const keys = queue.map((t) => {
+    const dup = seen.get(t.id) ?? 0;
+    seen.set(t.id, dup + 1);
+    return `${t.id}-${dup}`;
+  });
   const row = (i: number, isCurrent: boolean) => {
     const track = queue[i];
-    return (
-      <motion.li
-        key={`${track.id}-${queue.slice(0, i).filter((x) => x.id === track.id).length}`}
-        layout="position"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, x: -24 }}
-        transition={spring}
-        className="group relative flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-surface-3 active:bg-surface-4"
-      >
+    const cls =
+      "group relative flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-surface-3 active:bg-surface-4 [content-visibility:auto] [contain-intrinsic-size:auto_52px]";
+    const content = (
+      <>
         <button type="button" onClick={() => jumpTo(i)} className="absolute inset-0 rounded-xl" aria-label={t.common.playX(track.title)} />
         <Artwork src={track.thumb} className="pointer-events-none size-10 rounded-[8px]" />
         <div className="pointer-events-none min-w-0 flex-1">
@@ -69,6 +70,25 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
             </button>
           </>
         )}
+      </>
+    );
+    if (!animated)
+      return (
+        <li key={keys[i]} className={cls}>
+          {content}
+        </li>
+      );
+    return (
+      <motion.li
+        key={keys[i]}
+        layout="position"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, x: -24 }}
+        transition={spring}
+        className={cls}
+      >
+        {content}
       </motion.li>
     );
   };
@@ -93,9 +113,13 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
         </div>
         {upcoming.length ? (
           <ul>
-            <AnimatePresence initial={false} mode="popLayout">
-              {upcoming.map((_, k) => row(index + 1 + k, false))}
-            </AnimatePresence>
+            {animated ? (
+              <AnimatePresence initial={false} mode="popLayout">
+                {upcoming.map((_, k) => row(index + 1 + k, false))}
+              </AnimatePresence>
+            ) : (
+              upcoming.map((_, k) => row(index + 1 + k, false))
+            )}
           </ul>
         ) : (
           <p className="px-2 text-sm text-fg-2">
