@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router";
 import { AddToPlaylistDialog, ShortcutsDialog } from "./components/Dialogs";
 import { MiniPlayer, TabBar } from "./components/MobileChrome";
@@ -109,6 +109,31 @@ export default function App() {
     prevPath.current = location.pathname;
   }, [location.pathname]);
 
+  // The sheet is a hash change: keep the page element stable so opening it
+  // does not re-render the (possibly long) page underneath.
+  const routes = useMemo(
+    () => (
+      <Routes location={{ ...location, hash: "" }}>
+        <Route path={paths.home} element={<Home />} />
+        <Route path={paths.search} element={<Search />} />
+        <Route path={paths.searchList} element={<BatchSearch />} />
+        <Route path="/search/genre/:id" element={<Genre />} />
+        <Route path="/search/artist/:id" element={<Artist />} />
+        <Route path="/search/album/:id" element={<Album />} />
+        <Route path="/search/youtube-playlist/:id" element={<Album source="youtube" />} />
+        <Route path={paths.lyrics} element={<LyricsPage />} />
+        <Route path={paths.library} element={<Library />} />
+        <Route path={paths.recap} element={<Recap />} />
+        <Route path={paths.favorites} element={<Collection kind="favorites" />} />
+        <Route path={paths.history} element={<Collection kind="history" />} />
+        <Route path="/playlist/:id" element={<Collection kind="playlist" />} />
+        <Route path="*" element={<Home />} />
+      </Routes>
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [location.pathname, location.search, location.state],
+  );
+
   const sheetOpen = !isMd && location.hash === SHEET_HASH;
   const closeSheet = () => {
     // Pop the history entry the sheet pushed, so Back and the close button behave the same.
@@ -139,32 +164,25 @@ export default function App() {
                 key={location.pathname}
                 custom={direction}
                 variants={{
-                  enter: (d: number) => ({ opacity: 0, x: d * 28 }),
-                  center: { opacity: 1, x: 0 },
-                  leave: (d: number) => ({ opacity: 0, x: d * -20 }),
+                  enter: (d: number) => ({ opacity: 0, x: d * 16 }),
+                  center: (d: number) => ({
+                    opacity: 1,
+                    x: 0,
+                    transition: { duration: d === 0 ? 0.16 : 0.22, ease: [0.22, 1, 0.36, 1] as const },
+                  }),
+                  leave: (d: number) => ({
+                    opacity: 0,
+                    x: d * -12,
+                    pointerEvents: "none" as const,
+                    transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const },
+                  }),
                 }}
                 initial="enter"
                 animate="center"
                 exit="leave"
-                transition={spring}
                 className="min-h-full"
               >
-            <Routes location={location}>
-              <Route path={paths.home} element={<Home />} />
-              <Route path={paths.search} element={<Search />} />
-              <Route path={paths.searchList} element={<BatchSearch />} />
-              <Route path="/search/genre/:id" element={<Genre />} />
-              <Route path="/search/artist/:id" element={<Artist />} />
-              <Route path="/search/album/:id" element={<Album />} />
-              <Route path="/search/youtube-playlist/:id" element={<Album source="youtube" />} />
-              <Route path={paths.lyrics} element={<LyricsPage />} />
-              <Route path={paths.library} element={<Library />} />
-              <Route path={paths.recap} element={<Recap />} />
-              <Route path={paths.favorites} element={<Collection kind="favorites" />} />
-              <Route path={paths.history} element={<Collection kind="history" />} />
-              <Route path="/playlist/:id" element={<Collection kind="playlist" />} />
-              <Route path="*" element={<Home />} />
-            </Routes>
+            {routes}
               </motion.div>
             </AnimatePresence>
           )}

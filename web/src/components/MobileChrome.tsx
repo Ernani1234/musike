@@ -20,7 +20,7 @@ export function TabBar() {
   return (
     <nav
       aria-label={t.nav.main}
-      className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/85 backdrop-blur-xl"
+      className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/90 backdrop-blur-md"
     >
       <ul className="mx-auto grid h-16 max-w-md grid-cols-3">
         {tabs.map(({ to, key, Icon, end }) => (

@@ -25,7 +25,7 @@ import { QueueList } from "./Queue";
 import { SLOT, VideoSlot } from "./Video";
 
 /** Artwork or the live video, with a soft ambient glow from the cover behind it. */
-function Stage({ track, slot, className }: { track: Track; slot: number; className?: string }) {
+function Stage({ track, slot, className, layoutId, onMorphDone }: { track: Track; slot: number; className?: string; layoutId?: string; onMorphDone?: () => void }) {
   const t = useT();
   const showsVideo = usePlayer((s) => s.mediaKind === "video");
   const aspect = usePlayer((s) => s.videoAspect);
@@ -52,15 +52,17 @@ function Stage({ track, slot, className }: { track: Track; slot: number; classNa
         src={track.thumb}
         alt=""
         aria-hidden="true"
-        className="absolute inset-[8%] h-[84%] w-[84%] scale-110 rounded-full object-cover opacity-50 blur-3xl"
+        className="absolute inset-[8%] h-[84%] w-[84%] scale-105 transform-gpu rounded-full object-cover opacity-45 blur-xl"
       />
-      <Artwork
-        src={track.art}
-        fallback={track.thumb}
-        alt={t.nowPlaying.coverOf(track.title)}
-        iconSize={48}
-        className="relative size-full rounded-[18px] shadow-[0_24px_60px_rgb(0_0_0/0.45)]"
-      />
+      <motion.div layoutId={layoutId} transition={springSoft} onLayoutAnimationComplete={onMorphDone} className="relative size-full">
+        <Artwork
+          src={track.art}
+          fallback={track.thumb}
+          alt={t.nowPlaying.coverOf(track.title)}
+          iconSize={48}
+          className="size-full rounded-[18px] shadow-[0_16px_40px_rgb(0_0_0/0.45)]"
+        />
+      </motion.div>
       {note && (
         <span className="absolute inset-x-3 bottom-3 flex items-center justify-center gap-2 rounded-full bg-black/65 px-3 py-2 text-center text-[13px] font-medium text-white backdrop-blur-md">
           {note === "findingClip" ? (
@@ -114,13 +116,13 @@ function PanelBody({ tab, slot }: { tab: PanelTab; slot: number }) {
 
   if (tab === "queue")
     return (
-      <motion.div key="queue" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={spring}>
+      <motion.div key="queue" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={spring}>
         <QueueList />
       </motion.div>
     );
   if (tab === "lyrics")
     return (
-      <motion.div key="lyrics" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={spring} className="h-full">
+      <motion.div key="lyrics" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={spring} className="h-full">
         <LyricsView className="h-full" />
       </motion.div>
     );
@@ -203,9 +205,9 @@ export function SidePanel() {
   const t = useT();
   return (
     <motion.aside
-      initial={reducePanel ? { opacity: 0 } : { opacity: 0, x: 32 }}
+      initial={reducePanel ? { opacity: 0 } : { opacity: 0, x: 24 }}
       animate={{ opacity: 1, x: 0 }}
-      exit={reducePanel ? { opacity: 0 } : { opacity: 0, x: 32 }}
+      exit={reducePanel ? { opacity: 0 } : { opacity: 0, x: 24 }}
       transition={springSoft}
       className="island hidden w-[360px] shrink-0 xl:flex"
       aria-label={t.nowPlaying.panel}
@@ -299,7 +301,7 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
           role="dialog"
           aria-modal="true"
           aria-label={t.nowPlaying.title}
-          initial={reduce ? { opacity: 0 } : { opacity: 0, y: "14%" }}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: "6%" }}
           animate={{ y: 0, opacity: 1 }}
           exit={reduce ? { opacity: 0 } : { y: "100%" }}
           transition={springSoft}
@@ -311,13 +313,13 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
           onDragEnd={(_, info) => {
             if (info.offset.y > 120 || info.velocity.y > 700) onClose();
           }}
-          className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-bg md:hidden"
+          className="fixed inset-0 z-40 flex transform-gpu flex-col overflow-hidden bg-bg will-change-transform md:hidden"
         >
           <img
             src={track.thumb}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-1/2 w-full scale-125 object-cover opacity-25 blur-3xl"
+            className="pointer-events-none absolute inset-0 h-1/3 w-full scale-110 transform-gpu object-cover opacity-20 blur-xl"
           />
           <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-transparent via-bg/70 to-bg" />
 
@@ -344,7 +346,7 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
             {view === "queue" ? (
               <motion.div
                 key="queue"
-                initial={{ opacity: 0, x: 24 }}
+                initial={{ opacity: 0, x: 16 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -16 }}
                 transition={spring}
@@ -357,18 +359,18 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
                 key="player"
                 initial={{ opacity: 0, x: -16 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -24 }}
+                exit={{ opacity: 0, x: -16 }}
                 transition={spring}
                 className="flex flex-1 flex-col justify-evenly gap-4 pb-[calc(16px+env(safe-area-inset-bottom))]"
               >
                 <div className="touch-none" onPointerDown={(e) => drag.start(e)}>
-                  <motion.div
+                  <Stage
+                    track={track}
+                    slot={SLOT.sheet}
+                    className="max-w-[min(100%,46dvh)]"
                     layoutId={entered ? undefined : sharedArtwork("now-playing", track.id)}
-                    transition={springSoft}
-                    onLayoutAnimationComplete={() => setEntered(true)}
-                  >
-                    <Stage track={track} slot={SLOT.sheet} className="max-w-[min(100%,46dvh)]" />
-                  </motion.div>
+                    onMorphDone={() => setEntered(true)}
+                  />
                 </div>
                 <div className="flex flex-col gap-4">
                   <TrackHeading track={track} large />
